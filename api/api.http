@@ -1,6 +1,27 @@
-@api_HostAddress = http://localhost:5010
+@host = https://localhost:5001/api
 
-GET {{api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register - sets the refreshToken cookie
+POST {{host}}/account/register
+Content-Type: application/json
 
-###
+{
+  "username": "ash",
+  "email": "ash@test.pl",
+  "password": "Pa$$w0rd",
+  "friendCode": "123456789012"
+}
+
+### Login - sets the refreshToken cookie
+POST {{host}}/account/login
+Content-Type: application/json
+
+{
+  "email": "ash@test.pl",
+  "password": "Pa$$w0rd"
+}
+
+### Refresh - sends the cookie, gets a new access token AND a new cookie (rotation)
+POST {{host}}/account/refresh
+
+### Logout - revokes the session and deletes the cookie
+POST {{host}}/account/logout

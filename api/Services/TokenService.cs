@@ -1,5 +1,7 @@
+using System.Buffers.Text;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using api.Entities;
 using api.Interfaces;
@@ -27,7 +29,7 @@ public class TokenService(IConfiguration config) : ITokenService
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddDays(1),
+            Expires = DateTime.UtcNow.Add(AuthSettings.AccessTokenLifetime),
             SigningCredentials = creds
         };
 
@@ -37,4 +39,18 @@ public class TokenService(IConfiguration config) : ITokenService
 
         return tokenHandler.WriteToken(token);
     }
+
+    public (string Token, string Hash) CreateRefreshToken()
+    {
+        // 64 random bytes from a cryptographic generator - not Random(), which is predictable.
+        // Base64Url: safe in a cookie, no '+', '/' or '='
+        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(64));
+
+        return (token, HashRefreshToken(token));
+    }
+
+    // Plain SHA-256, no salt and no slow hash (unlike passwords): the token is 64 random bytes,
+    // there is nothing to guess. Hex gives a fixed 64-character string for the unique index.
+    public string HashRefreshToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }

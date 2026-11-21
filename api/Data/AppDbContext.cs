@@ -32,6 +32,23 @@ public class AppDbContext : IdentityDbContext<AppUser>
                 .WithOne(u => u.Trainer)
                 .HasForeignKey<Trainer>(t => t.Id);
 
+        // RefreshToken
+        // Cascade, unlike user data: tokens are not history, they die with the user
+        builder.Entity<RefreshToken>()
+                .HasOne(rt => rt.User)
+                .WithMany()
+                .HasForeignKey(rt => rt.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+        // Every refresh looks the token up by its hash
+        builder.Entity<RefreshToken>()
+                .HasIndex(rt => rt.TokenHash)
+                .IsUnique();
+
+        // Revoking a whole family after a reuse
+        builder.Entity<RefreshToken>()
+                .HasIndex(rt => rt.FamilyId);
+
         // Pokemon
         builder.Entity<Pokemon>()
                 .HasIndex(p => new { p.DexNumber, p.FormCode })
@@ -167,6 +184,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
     }
 
     public DbSet<Trainer> Trainers { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<Pokemon> Pokemon { get; set; }
     public DbSet<Costume> Costumes { get; set; }
     public DbSet<PokemonCostume> PokemonCostumes { get; set; }

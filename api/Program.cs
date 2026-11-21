@@ -19,6 +19,7 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddControllers();
+        builder.Services.AddCors();
         builder.Services.AddDbContext<AppDbContext>(opt =>
         {
             opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
@@ -37,10 +38,13 @@ public class Program
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
                     ValidateIssuer = false,
-                    ValidateAudience = false
+                    ValidateAudience = false,
+                    // Default is 5 minutes of tolerance - a 15-minute token would live 20
+                    ClockSkew = TimeSpan.Zero
                 };
             });
         builder.Services.AddScoped<ITokenService, TokenService>();
+        builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         builder.Services.AddScoped<PokemonImporter>();
 
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -64,6 +68,15 @@ public class Program
         }
 
         app.UseHttpsRedirection();
+
+        // Angular dev server is another origin. Before auth: the preflight OPTIONS has no token.
+        // AllowCredentials: without it the browser won't send or accept the refresh cookie cross-origin
+        app.UseCors(options => options
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials()
+            .WithOrigins("http://localhost:4200", "https://localhost:4200"));
+
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
