@@ -1,1 +1,91 @@
-<p>register works!</p>
+<div class="card bg-base-100 border border-base-content/15 shadow-lg max-w-md mx-auto mt-4 md:mt-12">
+  <div class="card-body">
+    <h1 class="card-title text-2xl justify-center mb-2">Załóż konto</h1>
+
+    <form [formRoot]="registerForm" class="flex flex-col gap-3" novalidate>
+      <label class="floating-label">
+        <span>Nazwa trenera</span>
+        <input
+          type="text"
+          class="input w-full"
+          placeholder="Nazwa trenera"
+          autocomplete="username"
+          [formField]="registerForm.username"
+          [class.input-error]="registerForm.username().touched() && registerForm.username().invalid()"
+        />
+      </label>
+      @if (registerForm.username().touched()) {
+        @for (error of registerForm.username().errors(); track $index) {
+          <p class="text-error text-sm -mt-2">{{ error.message }}</p>
+        }
+      }
+
+      <label class="floating-label">
+        <span>Email</span>
+        <input
+          type="email"
+          class="input w-full"
+          placeholder="Email"
+          autocomplete="email"
+          [formField]="registerForm.email"
+          [class.input-error]="registerForm.email().touched() && registerForm.email().invalid()"
+        />
+      </label>
+      @if (registerForm.email().touched()) {
+        @for (error of registerForm.email().errors(); track $index) {
+          <p class="text-error text-sm -mt-2">{{ error.message }}</p>
+        }
+      }
+
+      <label class="floating-label">
+        <span>Hasło</span>
+        <input
+          type="password"
+          class="input w-full"
+          placeholder="Hasło"
+          autocomplete="new-password"
+          [formField]="registerForm.password"
+          [class.input-error]="registerForm.password().touched() && registerForm.password().invalid()"
+        />
+      </label>
+      @if (registerForm.password().touched()) {
+        @for (error of registerForm.password().errors(); track $index) {
+          <p class="text-error text-sm -mt-2">{{ error.message }}</p>
+        }
+      }
+
+      <label class="floating-label">
+        <span>Kod przyjaciela</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          class="input w-full"
+          placeholder="Kod przyjaciela (12 cyfr)"
+          [formField]="registerForm.friendCode"
+          (input)="onFriendCodeInput($event)"
+          [class.input-error]="registerForm.friendCode().touched() && registerForm.friendCode().invalid()"
+        />
+      </label>
+      @if (registerForm.friendCode().touched()) {
+        @for (error of registerForm.friendCode().errors(); track $index) {
+          <p class="text-error text-sm -mt-2">{{ error.message }}</p>
+        }
+      }
+
+      @for (error of registerForm().errors(); track $index) {
+        <div role="alert" class="alert alert-error alert-soft">{{ error.message }}</div>
+      }
+
+      <button type="submit" class="btn btn-primary mt-2" [disabled]="registerForm().submitting()">
+        @if (registerForm().submitting()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        Załóż konto
+      </button>
+    </form>
+
+    <p class="text-center text-sm mt-2">
+      Masz już konto? <a routerLink="/login" class="link link-primary">Zaloguj się</a>
+    </p>
+  </div>
+</div>

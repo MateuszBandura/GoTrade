@@ -1,5 +1,8 @@
 # See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
+# Dev HTTPS certificate + private key (exported with `dotnet dev-certs https`)
+/ssl
+
 # Compiled output
 /dist
 /tmp

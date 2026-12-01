@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Napis "GoTrade" rysowany kreskami (bez czcionki): "Go" u góry, "Trade" pod spodem,
+  daszek litery T nad całym słowem.
+    siatka:            linia bazowa "Trade" y = 44
+    małe litery:       wysokość 12 (r, a, e, o)
+    wysokie litery:    wysokość 16 (G, d, nóżka T)
+    kreska:            3.0, zaokrąglone końce; końce kresek leżą pół kreski wewnątrz obrysu liter
+    odstępy:           daszek T ↔ "d" i daszek ↔ "Go" = 2.6
+  Kolor biały, tak jak logo1.svg - w aplikacji używany jako maska CSS, kolor nadaje currentColor.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 3.8 64.6 40.2">
+  <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- G -->
+    <path d="M12.6 7.2 A6.5 6.5 0 1 0 14.5 11.8 H9.6"/>
+    <!-- o -->
+    <circle cx="24.4" cy="13.8" r="4.5"/>
+    <!-- T: długi daszek + nóżka -->
+    <path d="M1.5 23.9 H63.1 M9.3 23.9 V42.5"/>
+    <!-- r -->
+    <path d="M15.7 42.5 V33.5 M15.7 38 C15.7 34.7 17.7 33.5 20.7 33.5"/>
+    <!-- a -->
+    <circle cx="29.8" cy="38" r="4.5"/>
+    <path d="M34.3 33.5 V42.5"/>
+    <!-- d -->
+    <circle cx="44.2" cy="38" r="4.5"/>
+    <path d="M48.7 29.5 V42.5"/>
+    <!-- e -->
+    <path d="M54.1 38 H63.1 A4.5 4.5 0 1 0 61.78 41.18"/>
+  </g>
+</svg>

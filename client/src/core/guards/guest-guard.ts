@@ -1,5 +1,13 @@
-import { CanActivateFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { AccountService } from '../services/account-service';
 
-export const guestGuard: CanActivateFn = (route, state) => {
-  return true;
+// Guests only (home, login, register). A logged-in user has nothing to do there
+export const guestGuard: CanActivateFn = () => {
+  const accountService = inject(AccountService);
+  const router = inject(Router);
+
+  if (!accountService.currentUser()) return true;
+
+  return router.createUrlTree(['/explore']);
 };

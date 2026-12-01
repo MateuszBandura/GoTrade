@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Favicon: logo1.svg w kole - ta sama geometria co .logo-badge w styles.css
+  (logo na 100% szerokości koła, środek koła = środek logo).
+  Favicon nie zna currentColor ani motywu strony, więc kolor koła jest wpisany na sztywno:
+  kolor "primary" z domyślnych motywów DaisyUI, jasny i ciemny wg ustawienia systemu.
+  Hex zamiast oklch() z DaisyUI - nie każdy renderer favicon zna oklch:
+    #422ad5 = oklch(45% 0.24 277.023)    (jasny motyw)
+    #605dff = oklch(58% 0.233 277.117)   (ciemny motyw)
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <style>
+    .badge { fill: #422ad5; }
+    @media (prefers-color-scheme: dark) {
+      .badge { fill: #605dff; }
+    }
+  </style>
+  <circle class="badge" cx="0" cy="0" r="50"/>
+  <g fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="0" cy="0" r="9"/>
+    <path d="M 13,0 H 40 V 4 L 48,-4 L 40,-12 V -8 H 10.247 A 13,13 0 0 1 13,0 Z"/>
+    <path d="M -13,0 H -40 V -4 L -48,4 L -40,12 V 8 H -10.247 A 13,13 0 0 1 -13,0 Z"/>
+    <path d="M -33.764,-4 A 34,34 0 0 1 31.812,-12 H 23.065 A 26,26 0 0 0 -25.690,-4 Z"/>
+    <path d="M 33.764,4 A 34,34 0 0 1 -31.812,12 H -23.065 A 26,26 0 0 0 25.690,4 Z"/>
+  </g>
+</svg>

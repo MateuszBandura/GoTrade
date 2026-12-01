@@ -1,1 +1,57 @@
-<p>login works!</p>
+<div class="card bg-base-100 border border-base-content/15 shadow-lg max-w-md mx-auto mt-4 md:mt-12">
+  <div class="card-body">
+    <h1 class="card-title text-2xl justify-center mb-2">Zaloguj się</h1>
+
+    <form [formRoot]="loginForm" class="flex flex-col gap-3" novalidate>
+      <label class="floating-label">
+        <span>Email</span>
+        <input
+          type="email"
+          class="input w-full"
+          placeholder="Email"
+          autocomplete="email"
+          [formField]="loginForm.email"
+          [class.input-error]="loginForm.email().touched() && loginForm.email().invalid()"
+        />
+      </label>
+      @if (loginForm.email().touched()) {
+        @for (error of loginForm.email().errors(); track error.kind) {
+          <p class="text-error text-sm -mt-2">{{ error.message }}</p>
+        }
+      }
+
+      <label class="floating-label">
+        <span>Hasło</span>
+        <input
+          type="password"
+          class="input w-full"
+          placeholder="Hasło"
+          autocomplete="current-password"
+          [formField]="loginForm.password"
+          [class.input-error]="loginForm.password().touched() && loginForm.password().invalid()"
+        />
+      </label>
+      @if (loginForm.password().touched()) {
+        @for (error of loginForm.password().errors(); track error.kind) {
+          <p class="text-error text-sm -mt-2">{{ error.message }}</p>
+        }
+      }
+
+      <!-- Errors on the whole form = what the submit action returned (wrong password, no server) -->
+      @for (error of loginForm().errors(); track error.kind) {
+        <div role="alert" class="alert alert-error alert-soft">{{ error.message }}</div>
+      }
+
+      <button type="submit" class="btn btn-primary mt-2" [disabled]="loginForm().submitting()">
+        @if (loginForm().submitting()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        Zaloguj
+      </button>
+    </form>
+
+    <p class="text-center text-sm mt-2">
+      Nie masz konta? <a routerLink="/register" class="link link-primary">Załóż konto</a>
+    </p>
+  </div>
+</div>

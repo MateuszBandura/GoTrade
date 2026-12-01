@@ -1,3 +1,30 @@
 /* You can add global styles to this file, and also import other style files */
 @import "tailwindcss";
 @plugin "daisyui";
+
+/* In the components layer, so Tailwind utilities win over it: <span class="logo-badge h-24">
+   resizes the logo (unlayered CSS would beat every utility) */
+@layer components {
+  /* Logo: a circle in currentColor with the logo in white on top.
+     The circle is the element itself, the logo is its ::after - one element in the template.
+     public/logo1.svg is drawn in white and used as a MASK: only its shape counts.
+     Size = height (default 2.75rem), the width follows from aspect-ratio. */
+  .logo-badge {
+    display: inline-grid;
+    place-items: center;
+    height: 2.75rem;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    background-color: currentColor;
+  }
+
+  .logo-badge::after {
+    content: '';
+    /* Full width: the viewBox is 100 wide and the farthest point (arrow tip) sits 48 units from
+       the centre, so the tips end just inside the circle (96% of the radius). Above 100% they get cut */
+    width: 100%;
+    aspect-ratio: 100 / 72; /* the SVG's viewBox */
+    background-color: #fff;
+    mask: url('/logo1.svg') center / contain no-repeat;
+  }
+}

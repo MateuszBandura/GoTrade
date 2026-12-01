@@ -1,1 +1,5 @@
-export const environment = {};
+export const environment = {
+  production: true,
+  // Production serves the client and the API from one origin
+  apiUrl: 'api/',
+};
