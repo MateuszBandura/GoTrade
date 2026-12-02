@@ -1,5 +1,5 @@
 <!-- Top bar: everywhere. Page links only from md up - on a phone they live in the dock below -->
-<header class="navbar bg-base-100 shadow-sm sticky top-0 z-10 px-4">
+<header class="navbar navbar-main bg-base-100 shadow-sm sticky top-0 z-10 px-4">
   <div class="flex-1">
     <a routerLink="/" class="flex items-center gap-2 text-xl font-bold text-primary">
       <span class="logo-badge" aria-hidden="true"></span>
@@ -38,7 +38,7 @@
 </header>
 
 <!-- Bottom dock: phones only. Fixed, so the page needs bottom padding (see app.html) -->
-<nav class="dock md:hidden">
+<nav class="dock dock-main md:hidden">
   @for (item of items(); track item.link) {
     @if (item.soon) {
       <button class="opacity-40" disabled>

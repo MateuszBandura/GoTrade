@@ -2,6 +2,17 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
+/* Page transitions (withViewTransitions in app.config.ts). By default the WHOLE page cross-fades,
+   bars included - they'd blink. A view-transition-name takes an element out of that: it gets
+   its own transition, and since the bars look the same before and after, they just stay put */
+.navbar-main {
+  view-transition-name: navbar;
+}
+
+.dock-main {
+  view-transition-name: dock;
+}
+
 /* In the components layer, so Tailwind utilities win over it: <span class="logo-badge h-24">
    resizes the logo (unlayered CSS would beat every utility) */
 @layer components {
@@ -26,5 +37,33 @@
     aspect-ratio: 100 / 72; /* the SVG's viewBox */
     background-color: #fff;
     mask: url('/logo1.svg') center / contain no-repeat;
+  }
+
+  /* ngx-toastr container (positionClass in app.config.ts). The toasts themselves are DaisyUI
+     alerts - only the placement is ours.
+     Phone: full width under the navbar (the dock takes the bottom); md and up: bottom-right corner */
+  .toast-container.toast-gotrade {
+    position: fixed;
+    z-index: 50;
+    top: 4.5rem;
+    left: 1rem;
+    right: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    pointer-events: none; /* the empty area around toasts must not block clicks on the page */
+  }
+
+  @media (min-width: 48rem) {
+    .toast-container.toast-gotrade {
+      top: auto;
+      bottom: 1rem;
+      left: auto;
+      width: 24rem;
+    }
+  }
+
+  .toast-container.toast-gotrade > * {
+    pointer-events: auto;
   }
 }

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { email, form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { AccountService } from '../../../core/services/account-service';
 import { LoginCreds } from '../../../types/user';
@@ -15,6 +16,7 @@ import { LoginCreds } from '../../../types/user';
 export class Login {
   private accountService = inject(AccountService);
   private router = inject(Router);
+  private toastr = inject(ToastrService);
   private route = inject(ActivatedRoute);
 
   // The data lives in this signal - the form is a layer over it, not a copy
@@ -33,7 +35,8 @@ export class Login {
       submission: {
         action: async () => {
           try {
-            await firstValueFrom(this.accountService.login(this.creds()));
+            const user = await firstValueFrom(this.accountService.login(this.creds()));
+            this.toastr.success(`Witaj, ${user.username}!`);
           } catch (error) {
             // Returned errors land on the form: loginForm().errors() in the template
             return { kind: 'server', message: errorMessage(error) };

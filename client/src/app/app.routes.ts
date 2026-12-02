@@ -4,6 +4,8 @@ import { Login } from '../features/account/login/login';
 import { Register } from '../features/account/register/register';
 import { Explore } from '../features/explore/explore';
 import { Home } from '../features/home/home';
+import { NotFound } from '../shared/errors/not-found/not-found';
+import { ServerError } from '../shared/errors/server-error/server-error';
 
 export const routes: Routes = [
   // Guests only - a logged-in user is sent to /explore
@@ -16,6 +18,8 @@ export const routes: Routes = [
 
   // Logged-in pages (authGuard) come with their features: matches, listings, trades, profile
 
-  // No not-found page yet
-  { path: '**', redirectTo: '' },
+  // Errors - errorInterceptor sends 404 / 500 from the API here
+  { path: 'not-found', component: NotFound, title: 'Nie znaleziono - GoTrade' },
+  { path: 'server-error', component: ServerError, title: 'Błąd serwera - GoTrade' },
+  { path: '**', component: NotFound, title: 'Nie znaleziono - GoTrade' },
 ];

@@ -12,6 +12,7 @@ import {
   required,
 } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { AccountService } from '../../../core/services/account-service';
 import { RegisterCreds } from '../../../types/user';
@@ -28,6 +29,7 @@ type IdentityError = { code: string; description: string };
 export class Register {
   private accountService = inject(AccountService);
   private router = inject(Router);
+  private toastr = inject(ToastrService);
 
   protected creds = signal<RegisterCreds>({
     username: '',
@@ -54,7 +56,8 @@ export class Register {
       submission: {
         action: async (root) => {
           try {
-            await firstValueFrom(this.accountService.register(this.creds()));
+            const user = await firstValueFrom(this.accountService.register(this.creds()));
+            this.toastr.success(`Konto założone. Witaj, ${user.username}!`);
           } catch (error) {
             return serverErrors(error, root);
           }

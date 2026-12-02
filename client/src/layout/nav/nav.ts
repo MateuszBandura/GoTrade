@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs';
 import { AccountService } from '../../core/services/account-service';
 import { icons } from '../../shared/icons';
 
@@ -36,16 +38,22 @@ const userItems: NavItem[] = [
 export class Nav {
   protected accountService = inject(AccountService);
   private router = inject(Router);
+  private toastr = inject(ToastrService);
 
   protected readonly icons = icons;
 
   protected items = computed(() => (this.accountService.currentUser() ? userItems : guestItems));
 
   logout() {
-    this.accountService.logout().subscribe({
-      // Navigate either way - AccountService already cleared the user
-      complete: () => this.router.navigateByUrl('/'),
-      error: () => this.router.navigateByUrl('/'),
-    });
+    // finalize: either way - AccountService already cleared the user, even if the request failed
+    this.accountService
+      .logout()
+      .pipe(finalize(() => this.afterLogout()))
+      .subscribe({ error: () => {} }); // the user is logged out locally - nothing to report
+  }
+
+  private afterLogout() {
+    this.toastr.info('Wylogowano');
+    this.router.navigateByUrl('/');
   }
 }
