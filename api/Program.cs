@@ -4,6 +4,7 @@ using api.Data;
 using api.Data.Import;
 using api.Entities;
 using api.Interfaces;
+using api.Middleware;
 using api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -66,6 +67,11 @@ public class Program
         {
             // app.MapOpenApi();
         }
+
+        // First in the pipeline, so it catches exceptions from everything after it.
+        // It doesn't clear the response, so the CORS headers added further down stay on the 500
+        // and the browser lets Angular read the error body
+        app.UseMiddleware<ExceptionMiddleware>();
 
         app.UseHttpsRedirection();
 
