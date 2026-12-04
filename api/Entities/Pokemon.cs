@@ -25,6 +25,12 @@ public class Pokemon
 
     public bool GigantamaxAvailable { get; set; }
 
+    // Sprite file stem, resolved by the importer (pogo_assets naming is too irregular to derive):
+    // "pm25" -> /sprites/pm25.icon.png, shiny -> /sprites/pm25.s.icon.png.
+    // May point at another form's sprite (Scatterbug patterns -> plain Scatterbug).
+    // Null = no sprite anywhere, the client shows a placeholder.
+    public string? SpriteName { get; set; }
+
     [JsonIgnore]
     public List<PokemonCostume> PokemonCostumes { get; set; } = [];
 }

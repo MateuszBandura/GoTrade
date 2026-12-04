@@ -484,6 +484,8 @@ $RECYCLE.BIN/
 # My stuff
 api/appsettings.json
 api/*.db*
+# Downloaded by the importer (dotnet run -- import). Sprites/manual IS committed
+api/Sprites/pogo/
 Notes.txt
 NotesDB.txt
 NotesCS.txt

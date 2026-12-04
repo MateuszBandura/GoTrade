@@ -277,6 +277,9 @@ namespace api.Data.Migrations
                     b.Property<bool>("ShinyAvailable")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("SpriteName")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DexNumber", "FormCode")
@@ -293,8 +296,14 @@ namespace api.Data.Migrations
                     b.Property<int>("CostumeId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("ShinyAvailable")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("SpriteCode")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SpriteName")
                         .HasColumnType("text");
 
                     b.HasKey("PokemonId", "CostumeId");

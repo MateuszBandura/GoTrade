@@ -9,6 +9,7 @@ using api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 
 namespace api;
@@ -74,6 +75,24 @@ public class Program
         app.UseMiddleware<ExceptionMiddleware>();
 
         app.UseHttpsRedirection();
+
+        // Sprites: /sprites/pm25.icon.png. Two folders behind one URL - the composite provider asks them
+        // in order, so a hand-made file in Sprites/manual beats the downloaded one in Sprites/pogo.
+        // Before CORS/auth: a static file ends the request here, and <img> needs neither.
+        var spriteDirs = new[]
+        {
+            SpriteSettings.ManualDir(app.Environment.ContentRootPath),
+            SpriteSettings.PogoDir(app.Environment.ContentRootPath),
+        };
+        foreach (var dir in spriteDirs) Directory.CreateDirectory(dir); // PhysicalFileProvider throws on a missing folder
+
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            RequestPath = SpriteSettings.RequestPath,
+            FileProvider = new CompositeFileProvider(spriteDirs.Select(d => new PhysicalFileProvider(d))),
+            // Sprites almost never change - the browser may reuse them for a week without asking
+            OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "public, max-age=604800",
+        });
 
         // Angular dev server is another origin. Before auth: the preflight OPTIONS has no token.
         // AllowCredentials: without it the browser won't send or accept the refresh cookie cross-origin

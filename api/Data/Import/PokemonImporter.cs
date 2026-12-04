@@ -4,12 +4,14 @@ using api.Data.Import.Parsed;
 using api.Data.Import.Rules;
 using api.Entities;
 using api.Enums;
+using api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace api.Data.Import;
 
-// AppDbContext comes from DI - that's why Program.cs creates a scope before resolving the importer
-public class PokemonImporter(AppDbContext db)
+// AppDbContext comes from DI - that's why Program.cs creates a scope before resolving the importer.
+// IHostEnvironment: ContentRootPath = the api/ folder, where Sprites/ lives
+public class PokemonImporter(AppDbContext db, IHostEnvironment env)
 {
     private const string GameMasterUrl =
         "https://raw.githubusercontent.com/PokeMiners/game_masters/master/latest/latest.json";
@@ -19,6 +21,13 @@ public class PokemonImporter(AppDbContext db)
     // "branch:folder" = the file list of one folder in a single request (no need to walk the repo)
     private const string SpriteTreeUrl =
         "https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master:Images/Pokemon/Addressable%20Assets";
+
+    // The same folder, but the files themselves (+ file name)
+    private const string SpriteRawUrl =
+        "https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/Addressable%20Assets/";
+
+    // How many sprite downloads run at once: ~2.7k small files one by one would take minutes
+    private const int SpriteDownloadParallelism = 8;
 
     // Web defaults = case-insensitive property names, so "templateId" in JSON
     // fills TemplateId in C#. Static: building options is not free, reuse one instance.
@@ -45,6 +54,14 @@ public class PokemonImporter(AppDbContext db)
         var pogo = await FetchPogoApiAsync();
         Console.WriteLine($"pogoapi: {pogo.Names.Count} names, {pogo.Released.Count} released, {pogo.Shiny.Count} shiny");
 
+        // pogo_assets file list: costume source AND the sprite catalog. Manual files join the catalog,
+        // so a form pogo_assets has no sprite for resolves to the hand-made one
+        var spriteFiles = await FetchSpriteFileNamesAsync();
+        var manualFiles = ListManualSpriteFiles();
+        var sprites = new SpriteCatalog(spriteFiles.Concat(manualFiles));
+        Console.WriteLine($"Sprites: {spriteFiles.Count} pogo_assets files, {manualFiles.Count} manual, " +
+                          $"{sprites.Count} icons");
+
         // 2. TRANSLATE
         var max = BuildMaxLookup(templates);
         var forms = ParseForms(templates, max);
@@ -53,28 +70,159 @@ public class PokemonImporter(AppDbContext db)
         // Only tradable real forms become Pokemon rows (costume forms go to Costume, below)
         var pokemon = forms
             .Where(f => f.IsTradable && FormClassification.Classify(f) == FormBucket.RealForm)
-            .Select(f => ToPokemon(f, pogo))
+            .Select(f => ToPokemon(f, pogo, sprites))
             .ToList();
+        FillMissingSprites(pokemon, sprites);
 
         Console.WriteLine($"Pokemon rows: {pokemon.Count}, released: {pokemon.Count(p => p.IsReleased)}, " +
                           $"shiny: {pokemon.Count(p => p.ShinyAvailable)}");
+        ReportMissing("Released Pokemon with no sprite",
+            pokemon.Where(p => p.IsReleased && p.SpriteName == null).Select(p => $"{p.DexNumber} {p.Name}"));
 
         // 3. SAVE
         await SavePokemonAsync(pokemon);
 
         // COSTUMES - after the Pokemon, because the links point at Pokemon rows
-        // 1. FETCH
-        var spriteCostumes = ParseSpriteCostumes(await FetchSpriteFileNamesAsync());
+        // 1. FETCH - the sprite file list is already here
+        var spriteCostumes = ParseSpriteCostumes(spriteFiles);
 
         // 2. TRANSLATE
-        var links = BuildCostumeLinks(forms, spriteCostumes);
+        var links = AddCostumeSprites(BuildCostumeLinks(forms, spriteCostumes), forms, pokemon, sprites);
         var costumes = links.Select(l => l.CostumeCode).Distinct().Select(ToCostume).ToList();
         Console.WriteLine($"Costumes: {costumes.Count}, links: {links.Count} " +
                           $"(F: {links.Count(l => l.SpriteCode == SpriteCode.F)}, " +
-                          $"C: {links.Count(l => l.SpriteCode == SpriteCode.C)})");
+                          $"C: {links.Count(l => l.SpriteCode == SpriteCode.C)}), " +
+                          $"shiny: {links.Count(l => l.ShinyAvailable)}");
 
         // 3. SAVE
         await SaveCostumesAsync(costumes, links);
+
+        // SPRITE FILES - last: the DB is already right even if some download fails,
+        // and the next run fetches whatever is still missing
+        var usedStems = pokemon.Select(p => p.SpriteName)
+            .Concat(links.Select(l => l.SpriteName))
+            .OfType<string>() // drops the nulls
+            .Distinct();
+        await DownloadSpritesAsync(usedStems, sprites);
+    }
+
+    // File names in Sprites/manual (just the names - they are served from there, never copied)
+    private List<string> ListManualSpriteFiles()
+    {
+        var dir = SpriteSettings.ManualDir(env.ContentRootPath);
+        if (!Directory.Exists(dir)) return [];
+
+        return Directory.GetFiles(dir).Select(Path.GetFileName).OfType<string>().ToList();
+    }
+
+    // Forms with no sprite of their own borrow one from their species:
+    // the plain pm{dex} if it exists, otherwise the first sibling form that has one.
+    //   Scatterbug's 20 Vivillon patterns -> pm664        Spinda 09-19 -> pm327.f00
+    // Species with no sprite at all (Minior colours, most of Gen 8/9) stay null.
+    private static void FillMissingSprites(List<Pokemon> pokemon, SpriteCatalog sprites)
+    {
+        foreach (var species in pokemon.GroupBy(p => p.DexNumber))
+        {
+            var fallback = sprites.Find($"pm{species.Key}")
+                           ?? species
+                               .Where(p => p.SpriteName != null)
+                               .OrderBy(p => p.FormCode, StringComparer.Ordinal)
+                               .Select(p => p.SpriteName)
+                               .FirstOrDefault();
+
+            foreach (var p in species.Where(p => p.SpriteName == null))
+                p.SpriteName = fallback;
+        }
+    }
+
+    // Sprite + shiny for every costume link:
+    //   own sprite exists      -> it, and shiny = does its .s file exist
+    //                             (many costumes have no shiny even when the species does)
+    //   own sprite missing     -> the form's sprite without the costume, shiny copied from the form
+    //                             (new events pogo_assets doesn't have yet - we can't know, so allow it)
+    private static List<CostumeLink> AddCostumeSprites(
+        List<CostumeLink> links, List<GameMasterForm> forms, List<Pokemon> pokemon, SpriteCatalog sprites)
+    {
+        // F sprites may carry the species prefix (pm201.fUNOWN_...), and CostumeLink has no species code
+        var speciesCodes = forms.DistinctBy(f => f.DexNumber).ToDictionary(f => f.DexNumber, f => f.SpeciesCode);
+        var rows = pokemon.ToDictionary(p => (p.DexNumber, p.FormCode));
+        var missing = new List<string>();
+
+        var result = links.Select(link =>
+        {
+            var own = link.SpriteCode == SpriteCode.F
+                ? sprites.FindForm(link.DexNumber, speciesCodes[link.DexNumber], link.CostumeCode)
+                : sprites.FindCostume(link.DexNumber, link.FormCode, link.CostumeCode);
+
+            if (own != null)
+                return link with { SpriteName = own, ShinyAvailable = sprites.FindShiny(own) != null };
+
+            missing.Add($"{link.DexNumber} {link.FormCode} {link.CostumeCode}");
+            // No row = SaveCostumesAsync skips the link anyway (with a WARN)
+            var row = rows.GetValueOrDefault((link.DexNumber, link.FormCode));
+            return link with { SpriteName = row?.SpriteName, ShinyAvailable = row?.ShinyAvailable ?? false };
+        }).ToList();
+
+        ReportMissing("Costumes using the plain form sprite", missing);
+        return result;
+    }
+
+    // Prints what needs a manual sprite - the file name to use is in the pogo_assets convention
+    private static void ReportMissing(string title, IEnumerable<string> items)
+    {
+        var list = items.ToList();
+        Console.WriteLine($"{title}: {list.Count}");
+        foreach (var item in list) Console.WriteLine($"  {item}");
+    }
+
+    // Makes sure every sprite file the DB points at can be served:
+    //   in Sprites/manual            -> nothing to do (served from there, it wins over pogo)
+    //   already in Sprites/pogo      -> skipped, so a re-run downloads only what's new
+    //   otherwise                    -> downloaded from pogo_assets
+    // Shiny files go along with their sprite when they exist.
+    private async Task DownloadSpritesAsync(IEnumerable<string> stems, SpriteCatalog sprites)
+    {
+        var manualDir = SpriteSettings.ManualDir(env.ContentRootPath);
+        var pogoDir = SpriteSettings.PogoDir(env.ContentRootPath);
+        Directory.CreateDirectory(pogoDir);
+
+        var fileNames = stems
+            .SelectMany(stem => new[] { stem, sprites.FindShiny(stem) })
+            .OfType<string>()
+            .Select(SpriteCatalog.FileName)
+            .ToList();
+
+        var toDownload = fileNames
+            .Where(f => !File.Exists(Path.Combine(manualDir, f)) && !File.Exists(Path.Combine(pogoDir, f)))
+            .ToList();
+        Console.WriteLine($"Sprite files: {fileNames.Count} needed, {toDownload.Count} to download");
+
+        var downloaded = 0;
+        var failed = 0;
+
+        // Like a foreach, but up to N bodies run at the same time
+        await Parallel.ForEachAsync(
+            toDownload,
+            new ParallelOptions { MaxDegreeOfParallelism = SpriteDownloadParallelism },
+            async (fileName, ct) =>
+            {
+                try
+                {
+                    // Whole file into memory first (they're ~17 KB): a failed download leaves no
+                    // half-written file behind that the next run would skip as "already there"
+                    var bytes = await Http.GetByteArrayAsync(SpriteRawUrl + fileName, ct);
+                    await File.WriteAllBytesAsync(Path.Combine(pogoDir, fileName), bytes, ct);
+                    // Several downloads finish at the same moment - a plain ++ could lose a count
+                    Interlocked.Increment(ref downloaded);
+                }
+                catch (HttpRequestException e)
+                {
+                    Console.WriteLine($"WARN: {fileName} not downloaded: {e.Message}");
+                    Interlocked.Increment(ref failed);
+                }
+            });
+
+        Console.WriteLine($"Sprites: {downloaded} downloaded, {failed} failed");
     }
 
     // Same upsert idea as SavePokemonAsync, for two tables in one go:
@@ -126,6 +274,8 @@ public class PokemonImporter(AppDbContext db)
             if (costume.Id != 0 && existingLinks.TryGetValue((pokemonId, costume.Id), out var row))
             {
                 row.SpriteCode = link.SpriteCode;
+                row.SpriteName = link.SpriteName;
+                row.ShinyAvailable = link.ShinyAvailable;
             }
             else
             {
@@ -136,6 +286,8 @@ public class PokemonImporter(AppDbContext db)
                     PokemonId = pokemonId,
                     Costume = costume,
                     SpriteCode = link.SpriteCode,
+                    SpriteName = link.SpriteName,
+                    ShinyAvailable = link.ShinyAvailable,
                 });
                 addedLinks++;
             }
@@ -173,7 +325,8 @@ public class PokemonImporter(AppDbContext db)
     };
 
     // "JAN_2020_NOEVOLVE" -> Code = JAN_2020_NOEVOLVE, DisplayName = "Jan 2020", NoEvolve = true
-    // NoEvolve is part of the code, not of the name: the costume looks the same, it just can't evolve.
+    // NoEvolve only mirrors the _NOEVOLVE suffix in the game's code - NOT a reliable fact:
+    // JAN_2020_NOEVOLVE Squirtle/Charmander/Bulbasaur do evolve in the game. Don't show it in the UI.
     private static Costume ToCostume(string code)
     {
         const string noEvolveSuffix = "_NOEVOLVE";
@@ -252,6 +405,7 @@ public class PokemonImporter(AppDbContext db)
                 row.ShinyAvailable = p.ShinyAvailable;
                 row.DynamaxAvailable = p.DynamaxAvailable;
                 row.GigantamaxAvailable = p.GigantamaxAvailable;
+                row.SpriteName = p.SpriteName;
             }
             else
             {
@@ -300,7 +454,7 @@ public class PokemonImporter(AppDbContext db)
 
     // Last step of TRANSLATE: game master data + pogoapi data -> the entity, ready to save.
     // Id is left at 0 - the database assigns it.
-    private static Pokemon ToPokemon(GameMasterForm form, PogoApiLookups pogo)
+    private static Pokemon ToPokemon(GameMasterForm form, PogoApiLookups pogo, SpriteCatalog sprites)
     {
         if (!pogo.Names.TryGetValue(form.DexNumber, out var speciesName))
         {
@@ -319,6 +473,8 @@ public class PokemonImporter(AppDbContext db)
             DynamaxAvailable = form.DynamaxAvailable
                                && !MaxOverrides.NoDynamax.Contains((form.DexNumber, form.FormCode)),
             GigantamaxAvailable = form.GigantamaxAvailable,
+            // Own sprite only - forms without one get a fallback in FillMissingSprites
+            SpriteName = sprites.FindForm(form.DexNumber, form.SpeciesCode, form.FormCode),
         };
     }
 

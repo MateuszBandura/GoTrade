@@ -14,6 +14,8 @@ public class Costume
     [Required]
     public string DisplayName { get; set; } = null!;
 
+    // The _NOEVOLVE suffix of Code, nothing more - not reliable (JAN_2020_NOEVOLVE starters
+    // do evolve in the game). Don't show it in the UI.
     public bool NoEvolve { get; set; }
 
     [JsonIgnore]
