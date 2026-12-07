@@ -25,3 +25,12 @@ POST {{host}}/account/refresh
 
 ### Logout - revokes the session and deletes the cookie
 POST {{host}}/account/logout
+
+### Catalog - all released Pokemon forms (no login needed)
+GET {{host}}/pokemon
+
+### Costumes of one form - 27 = Pikachu NORMAL in the local DB (Ids differ between databases)
+GET {{host}}/pokemon/27/costumes
+
+### Costumes of an unreleased / unknown Pokemon -> 404
+GET {{host}}/pokemon/999999/costumes

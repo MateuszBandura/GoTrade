@@ -16,7 +16,18 @@ public class AccountController(UserManager<AppUser> userManager,
                             IRefreshTokenService refreshTokenService) : BaseApiController
 {
     // Lowercase on purpose: the cookie Path is case-sensitive, /api/Account would not get it
+    // (the controller part is lowercased by LowercaseRouteTransformer)
+
+    /// <summary>Creates an account and logs it in.</summary>
+    /// <remarks>Also sets the refresh token cookie, like login.</remarks>
+    /// <response code="200">Registered and logged in: username + access token.</response>
+    /// <response code="400">
+    /// Invalid input. Two shapes: field validation (ValidationProblemDetails, below), or Identity errors
+    /// (username/email taken, weak password) as a list of `{ "code", "description" }`.
+    /// </response>
     [HttpPost("register")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<UserDto>> Register(RegisterDto dto)
     {
         var user = new AppUser
@@ -36,7 +47,16 @@ public class AccountController(UserManager<AppUser> userManager,
         return user.ToDto(tokenService);
     }
 
+    /// <summary>Logs in with email and password.</summary>
+    /// <remarks>
+    /// Returns the access token in the body and sets the refresh token as an HttpOnly cookie
+    /// (Path=/api/account, 14 days). Each login starts a new session (token family).
+    /// </remarks>
+    /// <response code="200">Logged in: username + access token.</response>
+    /// <response code="401">Wrong email or password (the same answer for both, on purpose).</response>
     [HttpPost("login")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UserDto>> Login(LoginDto dto)
     {
         var user = await userManager.FindByEmailAsync(dto.Email);
@@ -51,7 +71,17 @@ public class AccountController(UserManager<AppUser> userManager,
 
     // No [Authorize]: the access token is usually already expired when this is called.
     // The cookie is the proof of identity here
+    /// <summary>Gets a new access token using the refresh token cookie.</summary>
+    /// <remarks>
+    /// No body and no Authorization header - the browser sends the cookie by itself.
+    /// The cookie is rotated: the old refresh token is used up and a new one is set.
+    /// Showing a used-up token again (after a 1-minute grace period) ends the whole session.
+    /// </remarks>
+    /// <response code="200">A new access token (and a new cookie).</response>
+    /// <response code="401">No cookie, or the token is expired / revoked / reused. The cookie is deleted; log in again.</response>
     [HttpPost("refresh")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UserDto>> Refresh()
     {
         var token = Request.Cookies[AuthSettings.RefreshCookieName];
@@ -69,7 +99,15 @@ public class AccountController(UserManager<AppUser> userManager,
         return result.User.ToDto(tokenService);
     }
 
+    /// <summary>Logs out on this device.</summary>
+    /// <remarks>
+    /// Revokes the session behind the refresh token cookie and deletes the cookie. Always succeeds,
+    /// even without a cookie. The access token stays valid until it expires (max 15 minutes) -
+    /// the client simply forgets it.
+    /// </remarks>
+    /// <response code="204">Logged out.</response>
     [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<ActionResult> Logout()
     {
         var token = Request.Cookies[AuthSettings.RefreshCookieName];

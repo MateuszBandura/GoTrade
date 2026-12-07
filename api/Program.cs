@@ -5,12 +5,17 @@ using api.Data.Import;
 using api.Entities;
 using api.Interfaces;
 using api.Middleware;
+using api.OpenApi;
+using api.Routing;
 using api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
 
 namespace api;
 
@@ -20,7 +25,11 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        builder.Services.AddControllers();
+        // Lowercase routes everywhere: [controller] -> "account", "pokemon" (see LowercaseRouteTransformer)
+        builder.Services.AddControllers(opt =>
+            opt.Conventions.Add(new RouteTokenTransformerConvention(new LowercaseRouteTransformer())));
+        // ...and lowercase URLs the app GENERATES itself (Url.Action, CreatedAtAction)
+        builder.Services.AddRouting(opt => opt.LowercaseUrls = true);
         builder.Services.AddCors();
         builder.Services.AddDbContext<AppDbContext>(opt =>
         {
@@ -47,10 +56,29 @@ public class Program
             });
         builder.Services.AddScoped<ITokenService, TokenService>();
         builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        builder.Services.AddScoped<IPokemonService, PokemonService>();
         builder.Services.AddScoped<PokemonImporter>();
 
-        // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-        //builder.Services.AddOpenApi(); // Add this line to add OpenAPI support (Useful for documentation)
+        // Builds the OpenAPI document from the controllers, DTOs and /// comments (served in Development only)
+        // Transformers = our edits to the generated document (api/OpenApi/)
+        builder.Services.AddOpenApi(opt =>
+        {
+            opt.AddDocumentTransformer<ApiInfoTransformer>();
+            opt.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+            opt.AddOperationTransformer<AuthorizeOperationTransformer>();
+        });
+
+        // gzip/brotli for JSON. The browser says what it can unpack (Accept-Encoding), and HttpClient
+        // in Angular gets plain JSON - nothing changes on the client. The catalog: ~200 KB -> ~25 KB
+        builder.Services.AddResponseCompression(opt =>
+        {
+            // Off by default because of BREACH: over HTTPS, the SIZE of a compressed response can leak
+            // a secret in it (token) if attacker-chosen text sits next to it. /api/account (the only
+            // responses with tokens) is excluded in the pipeline below
+            opt.EnableForHttps = true;
+            opt.Providers.Add<BrotliCompressionProvider>(); // first = preferred when the browser takes both
+            opt.Providers.Add<GzipCompressionProvider>();
+        });
 
         var app = builder.Build();
 
@@ -63,10 +91,17 @@ public class Program
             return;
         }
 
-        // Configure the HTTP request pipeline.
+        // API docs, Development only - production shouldn't hand out a map of the API
         if (app.Environment.IsDevelopment())
         {
-            // app.MapOpenApi();
+            app.MapOpenApi();              // the document: /openapi/v1.json
+            app.MapScalarApiReference(opt => opt   // the page that reads it: /scalar
+                .WithTitle("GoTrade API")
+                // Code samples in what the client actually uses (default is curl)
+                .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch)
+                .AddPreferredSecuritySchemes(BearerSecuritySchemeTransformer.SchemeName)
+                // Keep the pasted token across page reloads (it lives 15 minutes anyway)
+                .EnablePersistentAuthentication());
         }
 
         // First in the pipeline, so it catches exceptions from everything after it.
@@ -75,6 +110,12 @@ public class Program
         app.UseMiddleware<ExceptionMiddleware>();
 
         app.UseHttpsRedirection();
+
+        // Early, so it wraps every response after it. UseWhen = this middleware only for matching
+        // requests: everything except /api/account (BREACH, see AddResponseCompression).
+        // PNG sprites are skipped by MIME type - they're compressed already
+        app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api/account"),
+            branch => branch.UseResponseCompression());
 
         // Sprites: /sprites/pm25.icon.png. Two folders behind one URL - the composite provider asks them
         // in order, so a hand-made file in Sprites/manual beats the downloaded one in Sprites/pogo.
