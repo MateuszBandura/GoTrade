@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { icons } from '../../shared/icons';
 
@@ -8,6 +8,7 @@ import { icons } from '../../shared/icons';
   imports: [RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
   protected readonly steps = [

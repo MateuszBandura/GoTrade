@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Nav } from '../layout/nav/nav';
 
@@ -7,5 +7,6 @@ import { Nav } from '../layout/nav/nav';
   imports: [RouterOutlet, Nav],
   templateUrl: './app.html',
   styleUrl: './app.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {}

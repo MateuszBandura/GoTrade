@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 // Body of a 500 from the API (ApiException in ExceptionMiddleware)
@@ -13,6 +13,7 @@ type ApiError = {
   imports: [RouterLink],
   templateUrl: './server-error.html',
   styleUrl: './server-error.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServerError {
   // errorInterceptor passes the error in the navigation state. It can only be read while that

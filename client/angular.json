@@ -11,7 +11,8 @@
       "schematics": {
         "@schematics/angular:component": {
           "skipTests": true,
-          "path": "src"
+          "path": "src",
+          "changeDetection": "OnPush"
         },
         "@schematics/angular:service": {
           "skipTests": true,
