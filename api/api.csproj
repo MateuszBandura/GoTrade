@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,6 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- CS1591 = "public member without ///" - would fire on every entity and migration -->
     <NoWarn>$(NoWarn);1591</NoWarn>
+    <UserSecretsId>7d18c751-70a8-4976-a386-110cbb941ed9</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
