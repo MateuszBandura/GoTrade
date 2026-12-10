@@ -23,4 +23,9 @@
     <PackageReference Include="Scalar.AspNetCore" Version="3.4.3" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- internal members are visible to the test project too (importer helpers are internal for testing) -->
+    <InternalsVisibleTo Include="api.Tests" />
+  </ItemGroup>
+
 </Project>

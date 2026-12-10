@@ -11,6 +11,8 @@ namespace api.Data.Import;
 
 // AppDbContext comes from DI - that's why Program.cs creates a scope before resolving the importer.
 // IHostEnvironment: ContentRootPath = the api/ folder, where Sprites/ lives
+// Pure helpers that are "internal static" instead of private are covered by api.Tests
+// (InternalsVisibleTo in api.csproj) - nothing outside this assembly calls them.
 public class PokemonImporter(AppDbContext db, IHostEnvironment env)
 {
     private const string GameMasterUrl =
@@ -317,7 +319,7 @@ public class PokemonImporter(AppDbContext db, IHostEnvironment env)
 
     // Which Pokemon row a sprite costume belongs to.
     // Sizes are skipped as forms (FormClassification), AVERAGE is the one row left for them.
-    private static string CostumeRowForm(string? spriteForm) => spriteForm switch
+    internal static string CostumeRowForm(string? spriteForm) => spriteForm switch
     {
         null => "NORMAL",
         "SMALL" or "LARGE" or "SUPER" => "AVERAGE",
@@ -327,7 +329,7 @@ public class PokemonImporter(AppDbContext db, IHostEnvironment env)
     // "JAN_2020_NOEVOLVE" -> Code = JAN_2020_NOEVOLVE, DisplayName = "Jan 2020", NoEvolve = true
     // NoEvolve only mirrors the _NOEVOLVE suffix in the game's code - NOT a reliable fact:
     // JAN_2020_NOEVOLVE Squirtle/Charmander/Bulbasaur do evolve in the game. Don't show it in the UI.
-    private static Costume ToCostume(string code)
+    internal static Costume ToCostume(string code)
     {
         const string noEvolveSuffix = "_NOEVOLVE";
         var noEvolve = code.EndsWith(noEvolveSuffix);
@@ -358,7 +360,7 @@ public class PokemonImporter(AppDbContext db, IHostEnvironment env)
     //   pm77 . fGALARIAN . cGOFEST_2021_NOEVOLVE . s . icon . png
     //   dex    form        costume                 shiny  (ignored)
     // Other parts we ignore: g2 (female), s (shiny), icon / portrait, png.
-    private static List<SpriteCostume> ParseSpriteCostumes(List<string> fileNames)
+    internal static List<SpriteCostume> ParseSpriteCostumes(List<string> fileNames)
     {
         var result = new List<SpriteCostume>();
 
@@ -482,7 +484,7 @@ public class PokemonImporter(AppDbContext db, IHostEnvironment env)
     // ("Meowth", "ALOLA")    -> "Meowth (Alola)"
     // ("Shellos", "WEST_SEA") -> "Shellos (West Sea)"
     // Generated, not pretty everywhere ("Spinda (00)") - Name is display-only, safe to rename later.
-    private static string BuildName(string speciesName, string formCode)
+    internal static string BuildName(string speciesName, string formCode)
     {
         if (formCode == "NORMAL") return speciesName;
 
@@ -571,7 +573,7 @@ public class PokemonImporter(AppDbContext db, IHostEnvironment env)
     // "MEOWTH_ALOLA" -> "ALOLA".
     // Can't just cut at the first "_" - species codes have underscores too:
     // MR_MIME_GALARIAN must give GALARIAN, not MIME_GALARIAN.
-    private static string StripSpeciesPrefix(string species, string form)
+    internal static string StripSpeciesPrefix(string species, string form)
     {
         var prefix = species + "_";
         if (form.StartsWith(prefix)) return form[prefix.Length..];
