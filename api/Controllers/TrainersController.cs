@@ -1,0 +1,67 @@
+using api.DTOs;
+using api.Extensions;
+using api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace api.Controllers;
+
+// "me" = the logged-in trainer. Public profiles will come later as /api/trainers/{username}/...
+// The literal "me" segment wins over a {username} parameter in routing, so both can live here.
+// [Authorize] on the class = secure by default: a new action is protected unless it opts out
+// with [AllowAnonymous] (the public profile endpoints will).
+[Authorize]
+public class TrainersController(IListingService listingService) : BaseApiController
+{
+    /// <summary>The logged-in trainer's listings.</summary>
+    /// <remarks>Active and Paused ones, newest first. Removed listings are not returned.</remarks>
+    [HttpGet("me/listings")]
+    public async Task<ActionResult<List<ListingDto>>> GetMyListings()
+    {
+        return await listingService.GetMineAsync(User.GetUserId());
+    }
+
+    /// <summary>Adds a listing for the logged-in trainer.</summary>
+    /// <remarks>
+    /// A Have must set isShiny, hasCostume, maxType and hasBackground. On a Want, null = don't care.
+    /// Shiny is not checked against the catalog; Dynamax / Gigantamax are.
+    /// </remarks>
+    /// <response code="201">Created; the body is the new listing.</response>
+    /// <response code="400">
+    /// Broken rules, as ValidationProblemDetails keyed by field: unknown Pokemon, a Have without
+    /// its attributes, a costume this form doesn't have, a Max this form can't do.
+    /// </response>
+    [HttpPost("me/listings")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ListingDto>> CreateMyListing(CreateListingDto dto)
+    {
+        var result = await listingService.CreateAsync(User.GetUserId(), dto);
+
+        if (!result.Succeeded)
+        {
+            // Into ModelState -> the same 400 shape as the [Required] / [StringLength] errors
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(error.Field, error.Message);
+            return ValidationProblem();
+        }
+
+        // No Location header: there is no "GET one listing" endpoint (yet) to point at
+        return StatusCode(StatusCodes.Status201Created, result.Value);
+    }
+
+    /// <summary>Removes one of the logged-in trainer's listings.</summary>
+    /// <remarks>A soft delete: the listing gets status Removed and disappears from the lists.</remarks>
+    /// <param name="id">Listing Id.</param>
+    /// <response code="204">Removed.</response>
+    /// <response code="404">No such Active or Paused listing of this trainer (someone else's counts as missing).</response>
+    [HttpDelete("me/listings/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> RemoveMyListing(int id)
+    {
+        var removed = await listingService.RemoveAsync(User.GetUserId(), id);
+
+        return removed ? NoContent() : NotFound();
+    }
+}

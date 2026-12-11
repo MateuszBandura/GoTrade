@@ -1,5 +1,6 @@
 
 using System.Text;
+using System.Text.Json.Serialization;
 using api.Data;
 using api.Data.Import;
 using api.Entities;
@@ -27,7 +28,15 @@ public class Program
 
         // Lowercase routes everywhere: [controller] -> "account", "pokemon" (see LowercaseRouteTransformer)
         builder.Services.AddControllers(opt =>
-            opt.Conventions.Add(new RouteTokenTransformerConvention(new LowercaseRouteTransformer())));
+                opt.Conventions.Add(new RouteTokenTransformerConvention(new LowercaseRouteTransformer())))
+            // Enums as their names in JSON ("kind": "Have"), both ways - not as numbers ("kind": 0).
+            // allowIntegerValues: false - otherwise "kind": 7 would be read as a value the enum doesn't have
+            .AddJsonOptions(opt => opt.JsonSerializerOptions.Converters.Add(
+                new JsonStringEnumConverter(allowIntegerValues: false)));
+        // The same again for the OpenAPI generator: it reads these global options, not the MVC ones above.
+        // Without it the document would describe enums as integers while the API sends strings
+        builder.Services.ConfigureHttpJsonOptions(opt =>
+            opt.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
         // ...and lowercase URLs the app GENERATES itself (Url.Action, CreatedAtAction)
         builder.Services.AddRouting(opt => opt.LowercaseUrls = true);
         builder.Services.AddCors();
@@ -57,6 +66,7 @@ public class Program
         builder.Services.AddScoped<ITokenService, TokenService>();
         builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         builder.Services.AddScoped<IPokemonService, PokemonService>();
+        builder.Services.AddScoped<IListingService, ListingService>();
         builder.Services.AddScoped<PokemonImporter>();
 
         // Builds the OpenAPI document from the controllers, DTOs and /// comments (served in Development only)

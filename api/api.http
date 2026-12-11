@@ -34,3 +34,55 @@ GET {{host}}/pokemon/27/costumes
 
 ### Costumes of an unreleased / unknown Pokemon -> 404
 GET {{host}}/pokemon/999999/costumes
+
+# --- My listings (need a login) ----------------------------------------------
+# Paste the "token" from the Login response here (it lives 15 minutes)
+@token = paste-access-token-here
+
+### My listings - Active and Paused, newest first
+GET {{host}}/trainers/me/listings
+Authorization: Bearer {{token}}
+
+### Add a Have - 61 = Meowth (Alola) in the local DB. A Have must set all four attributes
+POST {{host}}/trainers/me/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pokemonId": 61,
+  "kind": "Have",
+  "isShiny": true,
+  "hasCostume": false,
+  "maxType": "None",
+  "hasBackground": false
+}
+
+### Add a Want - Pikachu (27) in costume 1 (Fall 2019); the missing attributes = don't care
+POST {{host}}/trainers/me/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pokemonId": 27,
+  "kind": "Want",
+  "hasCostume": true,
+  "costumeId": 1
+}
+
+### Broken rules -> 400 with errors per field: a Have without attributes, Gigantamax Bulbasaur
+POST {{host}}/trainers/me/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pokemonId": 1,
+  "kind": "Have",
+  "maxType": "Gigantamax"
+}
+
+### Remove (soft delete) -> 204; again, unknown or someone else's -> 404
+DELETE {{host}}/trainers/me/listings/1
+Authorization: Bearer {{token}}
+
+### Without a token -> 401
+GET {{host}}/trainers/me/listings

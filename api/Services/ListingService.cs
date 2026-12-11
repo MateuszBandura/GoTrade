@@ -1,0 +1,144 @@
+using System.Linq.Expressions;
+using api.Data;
+using api.DTOs;
+using api.Entities;
+using api.Enums;
+using api.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace api.Services;
+
+// The database has the last word on the listing rules (CHECKs, the composite costume FK) -
+// but a rule it enforces surfaces as an exception = a 500. So the service checks the same rules
+// first and answers with a 400 that says what's wrong. The ones a CHECK can't express
+// (Max availability lives in another table) exist ONLY here. See NotesDB.txt, TradeListing.
+public class ListingService(AppDbContext db) : IListingService
+{
+    // What "my listings" means everywhere: GetMine shows exactly what Remove can remove
+    private static readonly ListingStatus[] OpenStatuses = [ListingStatus.Active, ListingStatus.Paused];
+
+    // One projection for both reading the list and returning a new listing.
+    // An Expression (not a Func): EF translates it into SQL - the navigations become JOINs,
+    // and only the columns used here are read.
+    private static readonly Expression<Func<TradeListing, ListingDto>> ToDto = l => new ListingDto
+    {
+        Id = l.Id,
+        Kind = l.Kind,
+        Status = l.Status,
+        PokemonId = l.PokemonId,
+        PokemonName = l.Pokemon.Name,
+        DexNumber = l.Pokemon.DexNumber,
+        // A chosen costume has its own sprite (already falling back to the form's at import)
+        SpriteName = l.PokemonCostume != null ? l.PokemonCostume.SpriteName : l.Pokemon.SpriteName,
+        IsShiny = l.IsShiny,
+        HasCostume = l.HasCostume,
+        CostumeId = l.CostumeId,
+        CostumeName = l.PokemonCostume != null ? l.PokemonCostume.Costume.DisplayName : null,
+        MaxType = l.MaxType,
+        HasBackground = l.HasBackground,
+        Notes = l.Notes,
+        CreatedAt = l.CreatedAt,
+    };
+
+    public async Task<List<ListingDto>> GetMineAsync(string trainerId)
+    {
+        return await db.TradeListings
+            .Where(l => l.TrainerId == trainerId && OpenStatuses.Contains(l.Status))
+            // Id as a tie-breaker: two listings from the same instant keep a stable order
+            .OrderByDescending(l => l.CreatedAt)
+            .ThenByDescending(l => l.Id)
+            .Select(ToDto)
+            .ToListAsync();
+    }
+
+    public async Task<ServiceResult<ListingDto>> CreateAsync(string trainerId, CreateListingDto dto)
+    {
+        // [Required] already rejected nulls before we got here
+        var pokemonId = dto.PokemonId!.Value;
+        var kind = dto.Kind!.Value;
+
+        // Unreleased counts as unknown - the catalog doesn't offer those either
+        var pokemon = await db.Pokemon
+            .Where(p => p.Id == pokemonId && p.IsReleased)
+            .Select(p => new { p.DynamaxAvailable, p.GigantamaxAvailable })
+            .SingleOrDefaultAsync();
+        if (pokemon is null)
+            return Fail(nameof(dto.PokemonId), "No released Pokemon with this id.");
+
+        // Collect every broken rule, not just the first - the form can mark all fields at once
+        var errors = new List<FieldError>();
+
+        // A Have is one real Pokemon: each attribute is known (same rule as CK_TradeListing_HaveAttributesSet)
+        if (kind == ListingKind.Have)
+        {
+            const string requiredForHave = "Required for a Have listing.";
+            if (dto.IsShiny is null) errors.Add(new(nameof(dto.IsShiny), requiredForHave));
+            if (dto.HasCostume is null) errors.Add(new(nameof(dto.HasCostume), requiredForHave));
+            if (dto.MaxType is null) errors.Add(new(nameof(dto.MaxType), requiredForHave));
+            if (dto.HasBackground is null) errors.Add(new(nameof(dto.HasBackground), requiredForHave));
+        }
+
+        if (dto.CostumeId is not null)
+        {
+            // Same rule as CK_TradeListing_CostumeRequiresHasCostume
+            if (dto.HasCostume != true)
+                errors.Add(new(nameof(dto.CostumeId), "A costume requires hasCostume = true."));
+
+            // Same rule as the composite FK (PokemonId, CostumeId) -> PokemonCostume
+            var formHasCostume = await db.PokemonCostumes
+                .AnyAsync(pc => pc.PokemonId == pokemonId && pc.CostumeId == dto.CostumeId);
+            if (!formHasCostume)
+                errors.Add(new(nameof(dto.CostumeId), "This Pokemon has no such costume."));
+        }
+
+        // No CHECK can do this one - the availability lives in the Pokemon table.
+        // Shiny is deliberately NOT checked: shinyAvailable comes from a stale source (pogoapi)
+        if (dto.MaxType == MaxType.Dynamax && !pokemon.DynamaxAvailable)
+            errors.Add(new(nameof(dto.MaxType), "This Pokemon can't be Dynamax."));
+        if (dto.MaxType == MaxType.Gigantamax && !pokemon.GigantamaxAvailable)
+            errors.Add(new(nameof(dto.MaxType), "This Pokemon can't be Gigantamax."));
+
+        if (errors.Count > 0) return ServiceResult<ListingDto>.Fail(errors);
+
+        var listing = new TradeListing
+        {
+            TrainerId = trainerId,
+            PokemonId = pokemonId,
+            Kind = kind,
+            IsShiny = dto.IsShiny,
+            HasCostume = dto.HasCostume,
+            CostumeId = dto.CostumeId,
+            MaxType = dto.MaxType,
+            HasBackground = dto.HasBackground,
+            // "   " is not a note
+            Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(),
+        };
+        db.TradeListings.Add(listing);
+        await db.SaveChangesAsync();
+
+        // Read it back through the same projection: names and sprite come from the joined tables
+        var created = await db.TradeListings
+            .Where(l => l.Id == listing.Id)
+            .Select(ToDto)
+            .SingleAsync();
+        return ServiceResult<ListingDto>.Ok(created);
+    }
+
+    public async Task<bool> RemoveAsync(string trainerId, int listingId)
+    {
+        // TODO (with trades): may a listing tied to a Proposed / Accepted trade be removed?
+        // Decide next to the NotesDB rule "a listing used in a trade can't be edited"
+        // ExecuteUpdate = one UPDATE ... WHERE straight in the database, without loading the row first.
+        // The WHERE does the ownership check too: someone else's listing simply matches 0 rows
+        var updated = await db.TradeListings
+            .Where(l => l.Id == listingId && l.TrainerId == trainerId && OpenStatuses.Contains(l.Status))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(l => l.Status, ListingStatus.Removed)
+                .SetProperty(l => l.UpdatedAt, DateTime.UtcNow));
+
+        return updated == 1;
+    }
+
+    private static ServiceResult<ListingDto> Fail(string field, string message) =>
+        ServiceResult<ListingDto>.Fail([new FieldError(field, message)]);
+}
