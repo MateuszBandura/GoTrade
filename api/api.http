@@ -80,6 +80,31 @@ Content-Type: application/json
   "maxType": "Gigantamax"
 }
 
+### Costume rules -> 400: Gigantamax + costume, and a Have in a costume without saying which one
+POST {{host}}/trainers/me/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pokemonId": 27,
+  "kind": "Have",
+  "isShiny": false,
+  "hasCostume": true,
+  "maxType": "Gigantamax",
+  "hasBackground": false
+}
+
+### Costume on a form without costumes -> 400. 186 = Mewtwo (A), Armored: a form and a costume at once
+POST {{host}}/trainers/me/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pokemonId": 186,
+  "kind": "Want",
+  "hasCostume": true
+}
+
 ### Remove (soft delete) -> 204; again, unknown or someone else's -> 404
 DELETE {{host}}/trainers/me/listings/1
 Authorization: Bearer {{token}}

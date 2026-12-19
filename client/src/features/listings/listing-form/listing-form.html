@@ -1,0 +1,391 @@
+<div class="max-w-3xl mx-auto">
+  <h1 class="text-2xl font-bold mb-2">Nowe ogłoszenie</h1>
+  <p class="text-base-content/70 mb-6">
+    @if (isWant()) {
+      Opisz, czego szukasz. „Obojętne” znaczy, że pasuje każda wartość.
+    } @else {
+      Opisz Pokémona, którego masz na wymianę.
+    }
+  </p>
+
+  <form [formRoot]="listingForm" class="flex flex-col gap-8" novalidate>
+    <section aria-labelledby="pokemon-heading" class="flex flex-col gap-3">
+      <h2 id="pokemon-heading" class="text-lg font-semibold">Pokémon</h2>
+
+      <!-- One button for both states (Wybierz -> Zmień), never removed: closing the dialog returns
+           the focus to the element that opened it, so that element must still exist -->
+      <div
+        class="flex items-center gap-4 rounded-box bg-base-200 border border-base-content/15 p-4"
+      >
+        @if (pokemon(); as p) {
+          <app-pokemon-sprite
+            class="size-20 shrink-0"
+            [spriteName]="previewSprite()"
+            [shiny]="previewShiny()"
+            [alt]="p.name"
+          />
+          <div class="grow min-w-0">
+            <p class="font-semibold break-words">{{ p.name }}</p>
+            <p class="text-sm text-base-content/70">
+              #{{ p.dexNumber }}
+              @if (costume(); as c) {
+                · {{ c.displayName }}
+              }
+            </p>
+          </div>
+        } @else {
+          <p class="grow text-base-content/70">Nie wybrano Pokémona</p>
+        }
+        <button
+          type="button"
+          class="btn"
+          [class.btn-primary]="!pokemon()"
+          [class.btn-outline]="pokemon()"
+          aria-haspopup="dialog"
+          (click)="openPokemonDialog()"
+        >
+          {{ pokemon() ? 'Zmień' : 'Wybierz' }}
+          <span class="sr-only">Pokémona</span>
+        </button>
+      </div>
+
+      @if (listingForm.pokemonId().touched()) {
+        @for (error of listingForm.pokemonId().errors(); track $index) {
+          <p role="alert" class="text-error text-sm">{{ error.message }}</p>
+        }
+      }
+    </section>
+
+    <!-- Not a [formField]: switching the kind also adjusts the attributes (setKind) -->
+    <fieldset class="fieldset">
+      <legend class="fieldset-legend text-base">Rodzaj ogłoszenia</legend>
+      <div class="join">
+        <input
+          type="radio"
+          name="kind"
+          class="join-item btn"
+          aria-label="Mam"
+          [checked]="model().kind === 'Have'"
+          (change)="setKind('Have')"
+        />
+        <input
+          type="radio"
+          name="kind"
+          class="join-item btn"
+          aria-label="Szukam"
+          [checked]="model().kind === 'Want'"
+          (change)="setKind('Want')"
+        />
+      </div>
+    </fieldset>
+
+    <!-- Attributes depend on the Pokemon (Max availability, costumes) - shown once one is picked -->
+    @if (pokemon(); as p) {
+      <section aria-labelledby="attributes-heading" class="flex flex-col gap-4">
+        <h2 id="attributes-heading" class="text-lg font-semibold">Cechy</h2>
+
+        <!-- Radio values are written out, not bound: [formField] compares the model with the
+             element's value, so the value must be there from the start -->
+        <!-- Two columns on desktop: Shiny | Tło, then Max | Kostium. Max and Kostium hide each other,
+             and Kostium is pinned to the right column - so hiding one doesn't move the other -->
+        <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend text-sm">Shiny</legend>
+            <div class="flex flex-wrap gap-x-5 gap-y-2">
+              @if (isWant()) {
+                <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                  <input type="radio" class="radio" value="any" [formField]="listingForm.isShiny" />
+                  Obojętne
+                </label>
+              }
+              <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                <input type="radio" class="radio" value="yes" [formField]="listingForm.isShiny" />
+                Tak
+              </label>
+              <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                <input type="radio" class="radio" value="no" [formField]="listingForm.isShiny" />
+                Nie
+              </label>
+            </div>
+            @if (listingForm.isShiny().touched()) {
+              @for (error of listingForm.isShiny().errors(); track $index) {
+                <p class="text-error text-sm">{{ error.message }}</p>
+              }
+            }
+            <!-- The live region stays in the DOM; only its content comes and goes.
+                 A role="status" element inserted together with its text often isn't announced -->
+            <div role="status">
+              @if (shinyUnknown()) {
+                <p class="alert alert-warning text-sm py-2">
+                  Według naszych danych nie ma jeszcze shiny tej wersji. Dane mogą być nieaktualne,
+                  więc możesz dodać ogłoszenie.
+                </p>
+              }
+            </div>
+          </fieldset>
+
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend text-sm">Tło</legend>
+            <div class="flex flex-wrap gap-x-5 gap-y-2">
+              @if (isWant()) {
+                <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                  <input
+                    type="radio"
+                    class="radio"
+                    value="any"
+                    [formField]="listingForm.hasBackground"
+                  />
+                  Obojętne
+                </label>
+              }
+              <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                <input
+                  type="radio"
+                  class="radio"
+                  value="yes"
+                  [formField]="listingForm.hasBackground"
+                />
+                Tak
+              </label>
+              <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                <input
+                  type="radio"
+                  class="radio"
+                  value="no"
+                  [formField]="listingForm.hasBackground"
+                />
+                Nie
+              </label>
+            </div>
+            @if (listingForm.hasBackground().touched()) {
+              @for (error of listingForm.hasBackground().errors(); track $index) {
+                <p class="text-error text-sm">{{ error.message }}</p>
+              }
+            }
+          </fieldset>
+
+          <!-- Only for a form that can be Dynamax or Gigantamax at all, and not in a costume
+               (no costumed Max Pokemon in the game today - the API has the same rule).
+               While hidden, the model keeps its default (Have: None, Want: don't care) -->
+          @if ((p.dynamaxAvailable || p.gigantamaxAvailable) && !inCostume()) {
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-sm">Dynamax / Gigantamax</legend>
+              <div class="flex flex-wrap gap-x-5 gap-y-2">
+                @if (isWant()) {
+                  <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                    <input
+                      type="radio"
+                      class="radio"
+                      value="any"
+                      [formField]="listingForm.maxType"
+                    />
+                    Obojętne
+                  </label>
+                }
+                <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                  <input
+                    type="radio"
+                    class="radio"
+                    value="None"
+                    [formField]="listingForm.maxType"
+                  />
+                  Brak
+                </label>
+                <!-- Only what this form can be - the API would reject the rest -->
+                @if (p.dynamaxAvailable) {
+                  <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                    <input
+                      type="radio"
+                      class="radio"
+                      value="Dynamax"
+                      [formField]="listingForm.maxType"
+                    />
+                    Dynamax
+                  </label>
+                }
+                @if (p.gigantamaxAvailable) {
+                  <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                    <input
+                      type="radio"
+                      class="radio"
+                      value="Gigantamax"
+                      [formField]="listingForm.maxType"
+                    />
+                    Gigantamax
+                  </label>
+                }
+              </div>
+              @if (listingForm.maxType().touched()) {
+                @for (error of listingForm.maxType().errors(); track $index) {
+                  <p class="text-error text-sm">{{ error.message }}</p>
+                }
+              }
+            </fieldset>
+          }
+
+          <!-- Only for a form with costumes in our data (Armored Mewtwo is a form AND a costume,
+               it has none of its own), and not for a Dynamax / Gigantamax one.
+               While hidden, the model keeps its default (Have: no, Want: don't care) -->
+          @if (p.hasCostumes && !isMaxForm()) {
+            <fieldset class="fieldset sm:col-start-2">
+              <legend class="fieldset-legend text-sm">Kostium</legend>
+              <div class="flex flex-wrap gap-x-5 gap-y-2">
+                @if (isWant()) {
+                  <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                    <input
+                      type="radio"
+                      class="radio"
+                      value="any"
+                      [formField]="listingForm.hasCostume"
+                    />
+                    Obojętne
+                  </label>
+                }
+                <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                  <input
+                    type="radio"
+                    class="radio"
+                    value="yes"
+                    [formField]="listingForm.hasCostume"
+                  />
+                  Tak
+                </label>
+                <label class="label min-h-11 text-sm text-base-content sm:min-h-0">
+                  <input
+                    type="radio"
+                    class="radio"
+                    value="no"
+                    [formField]="listingForm.hasCostume"
+                  />
+                  Nie
+                </label>
+              </div>
+              @if (listingForm.hasCostume().touched()) {
+                @for (error of listingForm.hasCostume().errors(); track $index) {
+                  <p class="text-error text-sm">{{ error.message }}</p>
+                }
+              }
+            </fieldset>
+          }
+        </div>
+
+        @if (model().hasCostume === 'yes') {
+          <div class="flex flex-col gap-2">
+            <div
+              class="flex items-center gap-4 rounded-box bg-base-200 border border-base-content/15 p-4"
+            >
+              @if (costume(); as c) {
+                <!-- alt="": the costume name is written right next to it -->
+                <app-pokemon-sprite
+                  class="size-14 shrink-0"
+                  [spriteName]="c.spriteName"
+                  [shiny]="previewShiny()"
+                  alt=""
+                />
+                <p class="grow min-w-0 break-words">{{ c.displayName }}</p>
+              } @else {
+                <p class="grow text-base-content/70">
+                  {{ isWant() ? 'Dowolny kostium' : 'Nie wybrano kostiumu' }}
+                </p>
+              }
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="!costume() && !isWant()"
+                [class.btn-outline]="costume() || isWant()"
+                aria-haspopup="dialog"
+                (click)="openCostumeDialog()"
+              >
+                {{ costume() ? 'Zmień' : 'Wybierz' }}
+                <span class="sr-only">kostium</span>
+              </button>
+            </div>
+            <!-- costumeId has no control of its own; touched() still works (submit touches every field) -->
+            @if (listingForm.costumeId().touched()) {
+              @for (error of listingForm.costumeId().errors(); track $index) {
+                <p role="alert" class="text-error text-sm">{{ error.message }}</p>
+              }
+            }
+          </div>
+        }
+      </section>
+
+      <div class="fieldset">
+        <label for="listing-notes" class="fieldset-legend text-sm">Notatka (opcjonalnie)</label>
+        <textarea
+          id="listing-notes"
+          class="textarea w-full"
+          rows="3"
+          placeholder="np. jakie tło"
+          [formField]="listingForm.notes"
+          [class.textarea-error]="listingForm.notes().touched() && listingForm.notes().invalid()"
+        ></textarea>
+        <p class="label justify-end">{{ model().notes.length }} / {{ notesMax }}</p>
+        @if (listingForm.notes().touched()) {
+          @for (error of listingForm.notes().errors(); track $index) {
+            <p class="text-error text-sm">{{ error.message }}</p>
+          }
+        }
+      </div>
+    }
+
+    @for (error of listingForm().errors(); track $index) {
+      <div role="alert" class="alert alert-error alert-soft">{{ error.message }}</div>
+    }
+
+    <button
+      type="submit"
+      class="btn btn-primary self-start"
+      [disabled]="listingForm().submitting()"
+    >
+      @if (listingForm().submitting()) {
+        <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+      }
+      Dodaj ogłoszenie
+    </button>
+  </form>
+
+  <!-- Outside the <form>: a dialog has its own <form method="dialog"> (the backdrop), and HTML
+       doesn't allow nested forms. Always rendered, so it opens instantly; the content is ready -->
+  <app-picker-dialog #pokemonDialog heading="Wybierz Pokémona">
+    <app-pokemon-picker
+      class="flex-1"
+      [autofocusSearch]="true"
+      [selectedId]="model().pokemonId"
+      (selected)="selectPokemon($event)"
+    />
+  </app-picker-dialog>
+
+  <app-picker-dialog #costumeDialog heading="Wybierz kostium">
+    <!-- Only while "Kostium: Tak" (the only state with a button that opens it): a closed DaisyUI
+         modal is invisible but still laid out on screen, so lazy images inside would download
+         for nothing -->
+    @if (inCostume()) {
+      @if (costumes.isLoading()) {
+        <div class="flex justify-center py-6">
+          <span
+            class="loading loading-spinner loading-md"
+            role="status"
+            aria-label="Ładowanie kostiumów"
+          ></span>
+        </div>
+      } @else if (costumes.status() === 'error') {
+        <!-- errorInterceptor already showed a toast; this only offers a way out -->
+        <div role="alert" class="alert alert-error alert-soft">
+          <span>Nie udało się pobrać kostiumów.</span>
+          <button type="button" class="btn btn-sm" (click)="costumes.reload()">
+            Spróbuj ponownie
+          </button>
+        </div>
+      } @else {
+        <app-costume-picker
+          [costumes]="costumeList()"
+          [selectedId]="model().costumeId"
+          [noneLabel]="costumeNoneLabel()"
+          [shiny]="model().isShiny === 'yes'"
+          (selected)="selectCostume($event)"
+        />
+      }
+    }
+  </app-picker-dialog>
+</div>

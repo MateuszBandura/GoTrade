@@ -27,6 +27,8 @@ public class PokemonService(AppDbContext db) : IPokemonService
                 ShinyAvailable = p.ShinyAvailable,
                 DynamaxAvailable = p.DynamaxAvailable,
                 GigantamaxAvailable = p.GigantamaxAvailable,
+                // Any() on a navigation = EXISTS (...) in the SQL - the costumes themselves aren't read
+                HasCostumes = p.PokemonCostumes.Any(),
             })
             .ToListAsync();
     }

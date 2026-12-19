@@ -489,4 +489,10 @@ api/Sprites/pogo/
 
 Notes*.txt
 
+# Postman collection + environment (the environment holds the local test password)
+postman/
+
 .vscode
+
+# Playwright MCP screenshots and snapshots (ui-reviewer agent)
+.playwright-mcp/

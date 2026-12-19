@@ -1,6 +1,21 @@
 /* You can add global styles to this file, and also import other style files */
-@import "tailwindcss";
-@plugin "daisyui";
+@import 'tailwindcss';
+
+/* One theme for now: dark, always - whatever the OS prefers. Only this theme is generated */
+@plugin "daisyui" {
+  themes: dark --default;
+}
+
+/* Overrides of the built-in dark theme (the same name = only these variables change).
+   The stock primary (oklch 58%) is too dark as TEXT on the dark background: the active nav item
+   measured 3.4-3.75:1, AA needs 4.5:1. A lighter primary (Tailwind indigo-400) passes - and then
+   white text ON primary buttons would fail, so their text becomes dark (indigo-950) */
+@plugin "daisyui/theme" {
+  name: 'dark';
+  default: true;
+  --color-primary: oklch(67.3% 0.182 276.935);
+  --color-primary-content: oklch(25.7% 0.09 281.288);
+}
 
 /* Page transitions (withViewTransitions in app.config.ts). By default the WHOLE page cross-fades,
    bars included - they'd blink. A view-transition-name takes an element out of that: it gets
@@ -16,6 +31,18 @@
 /* In the components layer, so Tailwind utilities win over it: <span class="logo-badge h-24">
    resizes the logo (unlayered CSS would beat every utility) */
 @layer components {
+  /* Borders of empty form controls. DaisyUI draws them at 20% of the text colour = 1.87:1 on the
+     dark background; borders that show where a control is need 3:1 (WCAG 1.4.11). 45% ~ 3.7:1.
+     A checked radio keeps DaisyUI's look (its fill already stands out) */
+  .input,
+  .textarea {
+    --input-color: color-mix(in oklab, var(--color-base-content) 45%, #0000);
+  }
+
+  .radio:not(:checked) {
+    border-color: color-mix(in oklab, var(--color-base-content) 45%, #0000);
+  }
+
   /* Logo: a circle in currentColor with the logo in white on top.
      The circle is the element itself, the logo is its ::after - one element in the template.
      public/logo1.svg is drawn in white and used as a MASK: only its shape counts.

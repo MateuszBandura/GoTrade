@@ -60,7 +60,12 @@ public class ListingService(AppDbContext db) : IListingService
         // Unreleased counts as unknown - the catalog doesn't offer those either
         var pokemon = await db.Pokemon
             .Where(p => p.Id == pokemonId && p.IsReleased)
-            .Select(p => new { p.DynamaxAvailable, p.GigantamaxAvailable })
+            .Select(p => new
+            {
+                p.DynamaxAvailable,
+                p.GigantamaxAvailable,
+                HasCostumes = p.PokemonCostumes.Any(),
+            })
             .SingleOrDefaultAsync();
         if (pokemon is null)
             return Fail(nameof(dto.PokemonId), "No released Pokemon with this id.");
@@ -77,6 +82,17 @@ public class ListingService(AppDbContext db) : IListingService
             if (dto.MaxType is null) errors.Add(new(nameof(dto.MaxType), requiredForHave));
             if (dto.HasBackground is null) errors.Add(new(nameof(dto.HasBackground), requiredForHave));
         }
+
+        // Only costumes we know about: a form without any in our data can't be "in a costume"
+        // (Armored Mewtwo is a form AND a costume at once - it's its own row, with no costumes).
+        // No CHECK can do this one - the costumes live in another table
+        if (dto.HasCostume == true && !pokemon.HasCostumes)
+            errors.Add(new(nameof(dto.HasCostume), "This Pokemon has no costumes."));
+
+        // A Have is one real Pokemon, so its costume is a specific one from the list.
+        // (On a Want, no CostumeId = any costume.) Same rule as CK_TradeListing_HaveCostumeChosen
+        if (kind == ListingKind.Have && dto.HasCostume == true && pokemon.HasCostumes && dto.CostumeId is null)
+            errors.Add(new(nameof(dto.CostumeId), "A Have with a costume must say which one."));
 
         if (dto.CostumeId is not null)
         {
@@ -97,6 +113,12 @@ public class ListingService(AppDbContext db) : IListingService
             errors.Add(new(nameof(dto.MaxType), "This Pokemon can't be Dynamax."));
         if (dto.MaxType == MaxType.Gigantamax && !pokemon.GigantamaxAvailable)
             errors.Add(new(nameof(dto.MaxType), "This Pokemon can't be Gigantamax."));
+
+        // The game as of 2026-12: Dynamax / Gigantamax Pokemon come without costumes.
+        // A fact about today's game, not a law of the data - so only here (no CHECK, no migration).
+        // If Niantic ever releases one, delete this rule and its mirror in the client's listing form
+        if ((dto.MaxType is MaxType.Dynamax or MaxType.Gigantamax) && dto.HasCostume == true)
+            errors.Add(new(nameof(dto.MaxType), "Dynamax / Gigantamax Pokemon have no costumes."));
 
         if (errors.Count > 0) return ServiceResult<ListingDto>.Fail(errors);
 

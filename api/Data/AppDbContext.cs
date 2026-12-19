@@ -126,6 +126,11 @@ public class AppDbContext : IdentityDbContext<AppUser>
                         "CK_TradeListing_HaveAttributesSet",
                         "\"Kind\" <> 'Have' OR (\"IsShiny\" IS NOT NULL AND \"HasCostume\" IS NOT NULL " +
                         "AND \"MaxType\" IS NOT NULL AND \"HasBackground\" IS NOT NULL)");
+
+                    // A Have in a costume names the costume (a Want may leave it open = any costume)
+                    t.HasCheckConstraint(
+                        "CK_TradeListing_HaveCostumeChosen",
+                        "\"Kind\" <> 'Have' OR \"HasCostume\" IS NOT TRUE OR \"CostumeId\" IS NOT NULL");
                 });
 
         // Trade

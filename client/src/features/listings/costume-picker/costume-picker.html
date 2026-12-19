@@ -1,0 +1,40 @@
+<!-- Scrolls on its own (Pikachu alone has 100+ costumes). p-1: room for the focus outline -->
+<ul
+  class="grid min-h-0 flex-1 auto-rows-min grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 overflow-y-auto p-1"
+>
+  @if (noneLabel(); as label) {
+    <li>
+      <!-- A dashed border: without a sprite, a bare ghost tile read as a label, not as an option -->
+      <button
+        type="button"
+        class="btn btn-ghost h-full min-h-28 w-full flex-col gap-1 p-2 font-normal border-dashed border-base-content/45"
+        [class.btn-active]="selectedId() === null"
+        [attr.aria-pressed]="selectedId() === null"
+        (click)="selected.emit(null)"
+      >
+        <span class="text-sm leading-tight break-words">{{ label }}</span>
+      </button>
+    </li>
+  }
+
+  @for (c of costumes(); track c.id) {
+    <li>
+      <button
+        type="button"
+        class="btn btn-ghost h-full min-h-28 w-full flex-col gap-1 p-2 font-normal"
+        [class.btn-active]="c.id === selectedId()"
+        [attr.aria-pressed]="c.id === selectedId()"
+        (click)="selected.emit(c.id)"
+      >
+        <!-- alt="": the costume name is the button's text right below -->
+        <app-pokemon-sprite
+          class="size-14"
+          [spriteName]="c.spriteName"
+          [shiny]="shiny() && c.shinyAvailable"
+          alt=""
+        />
+        <span class="text-xs leading-tight break-words">{{ c.displayName }}</span>
+      </button>
+    </li>
+  }
+</ul>

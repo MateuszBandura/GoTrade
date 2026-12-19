@@ -23,4 +23,10 @@ public class PokemonDto
     public bool DynamaxAvailable { get; set; }
 
     public bool GigantamaxAvailable { get; set; }
+
+    /// <summary>
+    /// Whether this form has any costume in our data (GET /api/pokemon/{id}/costumes is non-empty).
+    /// A listing may set hasCostume = true only when it does.
+    /// </summary>
+    public bool HasCostumes { get; set; }
 }

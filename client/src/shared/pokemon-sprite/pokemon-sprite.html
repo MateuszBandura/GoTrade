@@ -1,0 +1,20 @@
+@if (visibleSrc(); as url) {
+  <img
+    [src]="url"
+    [alt]="alt()"
+    class="size-full object-contain"
+    loading="lazy"
+    decoding="async"
+    (error)="failed.set(true)"
+  />
+} @else {
+  <!-- role="img" + aria-label = the same meaning as an <img alt>; hidden when decorative -->
+  <div
+    class="size-full grid place-items-center rounded-full bg-base-300 text-base-content/60 font-bold"
+    [attr.role]="alt() ? 'img' : null"
+    [attr.aria-label]="alt() || null"
+    [attr.aria-hidden]="alt() ? null : 'true'"
+  >
+    ?
+  </div>
+}

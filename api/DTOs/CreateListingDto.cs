@@ -28,15 +28,19 @@ public class CreateListingDto
     /// </summary>
     public bool? IsShiny { get; set; }
 
+    /// <summary>true only for a form that has costumes (PokemonDto.hasCostumes).</summary>
     public bool? HasCostume { get; set; }
 
     /// <summary>
     /// Costume Id from GET /api/pokemon/{id}/costumes; requires hasCostume = true.
-    /// Optional even then: a costume too new for our list is described in notes instead.
+    /// A Have with hasCostume = true must set it; on a Want, null = any costume.
     /// </summary>
     public int? CostumeId { get; set; }
 
-    /// <summary>Dynamax / Gigantamax must be available for this form.</summary>
+    /// <summary>
+    /// Dynamax / Gigantamax must be available for this form, and can't go with hasCostume = true
+    /// (no such Pokémon exist in the game today).
+    /// </summary>
     [EnumDataType(typeof(MaxType))]
     public MaxType? MaxType { get; set; }
 

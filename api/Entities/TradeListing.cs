@@ -20,8 +20,8 @@ public class TradeListing
 
     public bool? HasCostume { get; set; }
 
-    // Optional even when HasCostume = true: a brand new costume may not be in our list yet,
-    // the trainer then describes it in Notes
+    // Required on a Have with HasCostume = true (CK_TradeListing_HaveCostumeChosen);
+    // on a Want, null = any costume
     public int? CostumeId { get; set; }
 
     public MaxType? MaxType { get; set; }

@@ -17,7 +17,7 @@ namespace api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -464,6 +464,8 @@ namespace api.Data.Migrations
                             t.HasCheckConstraint("CK_TradeListing_CostumeRequiresHasCostume", "\"CostumeId\" IS NULL OR \"HasCostume\" = true");
 
                             t.HasCheckConstraint("CK_TradeListing_HaveAttributesSet", "\"Kind\" <> 'Have' OR (\"IsShiny\" IS NOT NULL AND \"HasCostume\" IS NOT NULL AND \"MaxType\" IS NOT NULL AND \"HasBackground\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_TradeListing_HaveCostumeChosen", "\"Kind\" <> 'Have' OR \"HasCostume\" IS NOT TRUE OR \"CostumeId\" IS NOT NULL");
                         });
                 });
 

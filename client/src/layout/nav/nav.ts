@@ -24,7 +24,8 @@ const guestItems: NavItem[] = [
 const userItems: NavItem[] = [
   { label: 'Przeglądaj', link: '/explore', icon: icons.magnifyingGlass },
   { label: 'Dopasowania', link: '/matches', icon: icons.arrowsRightLeft, soon: true },
-  { label: 'Ogłoszenia', link: '/listings', icon: icons.clipboardDocumentList, soon: true },
+  // TEMPORARY: straight to the form until the "my listings" page (/listings) exists
+  { label: 'Ogłoszenia', link: '/listings/new', icon: icons.clipboardDocumentList },
   { label: 'Wymiany', link: '/trades', icon: icons.chatBubbleLeftRight, soon: true },
   { label: 'Profil', link: '/profile', icon: icons.userCircle, soon: true },
 ];
