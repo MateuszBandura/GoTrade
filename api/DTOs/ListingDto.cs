@@ -11,6 +11,9 @@ public class ListingDto
 
     public ListingStatus Status { get; set; }
 
+    /// <summary>The author's username. Never the friend code - that one stays private.</summary>
+    public string TrainerUsername { get; set; } = string.Empty;
+
     public int PokemonId { get; set; }
 
     /// <summary>Display name with the form, e.g. "Meowth (Alola)".</summary>
@@ -38,6 +41,7 @@ public class ListingDto
 
     public bool? HasBackground { get; set; }
 
+    /// <summary>Free text, PUBLIC: everyone browsing /api/listings sees it.</summary>
     public string? Notes { get; set; }
 
     /// <summary>UTC.</summary>

@@ -18,6 +18,7 @@ import {
   TreeValidationResult,
   ValidationError,
 } from '@angular/forms/signals';
+import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { ListingService } from '../../../core/services/listing-service';
@@ -91,6 +92,7 @@ export class ListingForm {
   private pokemonService = inject(PokemonService);
   private listingService = inject(ListingService);
   private toastr = inject(ToastrService);
+  private router = inject(Router);
 
   protected readonly notesMax = NOTES_MAX;
 
@@ -240,10 +242,8 @@ export class ListingForm {
       return serverErrors(error, root);
     }
 
-    // TODO: navigate to /listings once the "my listings" page exists.
-    // Until then: a fresh form for the next listing, same kind. reset() also clears "touched",
-    // otherwise "Wybierz Pokémona" would show up straight away
-    this.listingForm().reset(emptyModel(model.kind));
+    // Back to the listings page - the new one is at the top of "Moje ogłoszenia"
+    await this.router.navigateByUrl('/listings');
     return undefined;
   }
 }

@@ -35,6 +35,26 @@ GET {{host}}/pokemon/27/costumes
 ### Costumes of an unreleased / unknown Pokemon -> 404
 GET {{host}}/pokemon/999999/costumes
 
+# --- Public listings (no login needed) -----------------------------------------
+
+### Everyone's Active listings, newest first
+GET {{host}}/listings
+
+### Only Have (or Want); the value is case-insensitive
+GET {{host}}/listings?kind=Have
+
+### Filters combine with AND; a repeated max = any of them. Literal: a Want with shiny = null doesn't match
+GET {{host}}/listings?shiny=true&max=Dynamax&max=Gigantamax
+
+### One species, every form of it (52 = Meowth and Meowth (Alola))
+GET {{host}}/listings?dexNumber=52&kind=Want
+
+### Not Have / Want -> 400
+GET {{host}}/listings?kind=Trade
+
+### Bad filter values -> 400 with an error per field
+GET {{host}}/listings?max=Huge&dexNumber=0&shiny=maybe
+
 # --- My listings (need a login) ----------------------------------------------
 # Paste the "token" from the Login response here (it lives 15 minutes)
 @token = paste-access-token-here
@@ -42,6 +62,14 @@ GET {{host}}/pokemon/999999/costumes
 ### My listings - Active and Paused, newest first
 GET {{host}}/trainers/me/listings
 Authorization: Bearer {{token}}
+
+### The public list, logged in: your own listings are left out (they are the request above)
+GET {{host}}/listings
+Authorization: Bearer {{token}}
+
+### The public list with a broken / expired token -> 401 (a guest sends no header at all)
+GET {{host}}/listings
+Authorization: Bearer not-a-real-token
 
 ### Add a Have - 61 = Meowth (Alola) in the local DB. A Have must set all four attributes
 POST {{host}}/trainers/me/listings

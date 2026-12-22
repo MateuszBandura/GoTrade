@@ -17,7 +17,7 @@
           [routerLink]="item.link"
           routerLinkActive="btn-active text-primary"
           ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: true }"
+          [routerLinkActiveOptions]="activeOptions(item.link)"
           >{{ item.label }}</a
         >
       }
@@ -67,7 +67,7 @@
         [routerLink]="item.link"
         routerLinkActive="dock-active text-primary"
         ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: true }"
+        [routerLinkActiveOptions]="activeOptions(item.link)"
       >
         <svg
           viewBox="0 0 24 24"

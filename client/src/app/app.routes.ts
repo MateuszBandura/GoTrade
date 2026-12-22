@@ -3,22 +3,27 @@ import { authGuard } from '../core/guards/auth-guard';
 import { guestGuard } from '../core/guards/guest-guard';
 import { Login } from '../features/account/login/login';
 import { Register } from '../features/account/register/register';
-import { Explore } from '../features/explore/explore';
 import { Home } from '../features/home/home';
 import { ListingForm } from '../features/listings/listing-form/listing-form';
+import { ListingsPage } from '../features/listings/listings-page/listings-page';
 import { NotFound } from '../shared/errors/not-found/not-found';
 import { ServerError } from '../shared/errors/server-error/server-error';
 
 export const routes: Routes = [
-  // Guests only - a logged-in user is sent to /explore
+  // Guests only - a logged-in user is sent to /listings
   { path: '', component: Home, canActivate: [guestGuard], title: 'GoTrade' },
   { path: 'login', component: Login, canActivate: [guestGuard], title: 'Logowanie - GoTrade' },
-  { path: 'register', component: Register, canActivate: [guestGuard], title: 'Rejestracja - GoTrade' },
+  {
+    path: 'register',
+    component: Register,
+    canActivate: [guestGuard],
+    title: 'Rejestracja - GoTrade',
+  },
 
-  // Everyone
-  { path: 'explore', component: Explore, title: 'Przeglądaj - GoTrade' },
+  // Everyone. A guest sees all listings; logged in, also "Moje ogłoszenia"
+  { path: 'listings', component: ListingsPage, title: 'Ogłoszenia - GoTrade' },
 
-  // Logged-in pages. Still to come with their features: matches, my listings, trades, profile
+  // Logged-in pages. Still to come with their features: matches, trades, profile
   {
     path: 'listings/new',
     component: ListingForm,

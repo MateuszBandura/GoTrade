@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { icons } from '../../shared/icons';
 
-// Landing page for guests (guestGuard sends logged-in users to /explore)
+// Landing page for guests (guestGuard sends logged-in users to /listings)
 @Component({
   selector: 'app-home',
   imports: [RouterLink],

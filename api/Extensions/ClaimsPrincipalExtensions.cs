@@ -13,4 +13,12 @@ public static class ClaimsPrincipalExtensions
         return user.FindFirstValue(ClaimTypes.NameIdentifier)
                ?? throw new InvalidOperationException("No user id in the token");
     }
+
+    // For PUBLIC endpoints that behave a bit differently for a logged-in caller.
+    // null = a guest - or a token that is missing, invalid or expired: without [Authorize]
+    // there is no 401, the request simply runs as anonymous.
+    public static string? FindUserId(this ClaimsPrincipal user)
+    {
+        return user.FindFirstValue(ClaimTypes.NameIdentifier);
+    }
 }

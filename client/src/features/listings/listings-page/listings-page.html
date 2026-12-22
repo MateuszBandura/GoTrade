@@ -1,0 +1,99 @@
+<h1 class="mb-6 text-2xl font-bold">Ogłoszenia</h1>
+
+<div class="flex flex-col gap-4">
+  <!-- <details> + <summary> = a native disclosure: click, Enter and Space toggle it, and a screen
+       reader announces "expanded / collapsed" - no code of ours. DaisyUI's collapse only styles it -->
+  @if (username()) {
+    <details class="collapse-arrow collapse border border-base-content/15 bg-base-200" open>
+      <summary class="collapse-title">
+        <h2 class="inline text-xl font-semibold">Moje ogłoszenia</h2>
+        @if (!mine.isLoading() && !mine.error()) {
+          <span class="ms-2 badge badge-ghost">{{ mine.value().length }}</span>
+        }
+      </summary>
+
+      <div class="collapse-content flex flex-col gap-4">
+        <a routerLink="/listings/new" class="btn self-start btn-primary">
+          <svg
+            class="size-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.5"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icons.plus" />
+          </svg>
+          Dodaj ogłoszenie
+        </a>
+
+        @if (mine.isLoading()) {
+          <span
+            class="loading loading-md loading-spinner"
+            role="status"
+            aria-label="Wczytywanie"
+          ></span>
+        } @else if (mine.error()) {
+          <div role="alert" class="alert alert-error alert-soft">
+            <span>Nie udało się wczytać Twoich ogłoszeń.</span>
+            <button type="button" class="btn btn-sm" (click)="mine.reload()">
+              Spróbuj ponownie
+            </button>
+          </div>
+        } @else if (mine.value().length === 0) {
+          <p class="text-base-content/70">Nie masz jeszcze ogłoszeń.</p>
+        } @else {
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            @for (l of mine.value(); track l.id) {
+              <li><app-listing-card [listing]="l" [mine]="true" /></li>
+            }
+          </ul>
+        }
+      </div>
+    </details>
+  }
+
+  <details class="collapse-arrow collapse border border-base-content/15 bg-base-200" open>
+    <summary class="collapse-title">
+      <h2 class="inline text-xl font-semibold">
+        {{ username() ? 'Ogłoszenia innych trenerów' : 'Ogłoszenia trenerów' }}
+      </h2>
+    </summary>
+
+    <div class="collapse-content flex flex-col gap-4">
+      <app-listing-filters [filters]="filters()" (filtersChange)="setFilters($event)" />
+
+      <!-- aria-live: after a filter click a screen reader hears the new count, not silence -->
+      <p class="text-sm text-base-content/70" aria-live="polite">
+        @if (!others.isLoading() && !others.error()) {
+          Znaleziono: {{ others.value().length }}
+        }
+      </p>
+
+      @if (others.isLoading()) {
+        <span
+          class="loading loading-md loading-spinner"
+          role="status"
+          aria-label="Wczytywanie"
+        ></span>
+      } @else if (others.error()) {
+        <div role="alert" class="alert alert-error alert-soft">
+          <span>Nie udało się wczytać ogłoszeń.</span>
+          <button type="button" class="btn btn-sm" (click)="others.reload()">
+            Spróbuj ponownie
+          </button>
+        </div>
+      } @else if (others.value().length === 0) {
+        <p class="text-base-content/70">
+          {{ filtered() ? 'Brak ogłoszeń pasujących do filtrów.' : 'Brak ogłoszeń.' }}
+        </p>
+      } @else {
+        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          @for (l of others.value(); track l.id) {
+            <li><app-listing-card [listing]="l" /></li>
+          }
+        </ul>
+      }
+    </div>
+  </details>
+</div>

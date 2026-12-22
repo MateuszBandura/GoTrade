@@ -1,0 +1,51 @@
+@let l = listing();
+<article class="card card-border h-full border-base-content/15 bg-base-200">
+  <div class="card-body gap-3 p-4">
+    <div class="flex items-start gap-3">
+      <!-- Shiny sprite for a shiny listing; the name is written next to it, so alt stays empty -->
+      <app-pokemon-sprite
+        class="size-16 shrink-0"
+        [spriteName]="l.spriteName"
+        alt=""
+        [shiny]="l.isShiny === true"
+      />
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="badge badge-sm"
+            [class.badge-primary]="!isWant()"
+            [class.badge-secondary]="isWant()"
+          >
+            {{ kindLabel() }}
+          </span>
+          @if (l.status === 'Paused') {
+            <span class="badge badge-sm badge-ghost">Wstrzymane</span>
+          }
+        </div>
+        <h3 class="mt-1 font-semibold break-words">{{ l.pokemonName }}</h3>
+        <p class="text-sm text-base-content/70">#{{ l.dexNumber }}</p>
+      </div>
+    </div>
+
+    @if (attributes().length) {
+      <ul class="flex flex-wrap gap-1.5" aria-label="Cechy">
+        @for (a of attributes(); track a) {
+          <li class="badge badge-outline badge-sm">{{ a }}</li>
+        }
+      </ul>
+    }
+
+    @if (l.notes) {
+      <!-- pre-line keeps the author's line breaks; break-words stops a long word from overflowing -->
+      <p class="text-sm break-words whitespace-pre-line">{{ l.notes }}</p>
+    }
+
+    <p class="mt-auto flex flex-wrap gap-x-2 text-sm text-base-content/70">
+      @if (!mine()) {
+        <span>{{ l.trainerUsername }}</span>
+        <span aria-hidden="true">·</span>
+      }
+      <time [attr.datetime]="l.createdAt">{{ createdLabel() }}</time>
+    </p>
+  </div>
+</article>

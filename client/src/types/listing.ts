@@ -8,6 +8,8 @@ export type Listing = {
   id: number;
   kind: ListingKind;
   status: ListingStatus;
+  // The author. Never the friend code - the API doesn't send it
+  trainerUsername: string;
   pokemonId: number;
   pokemonName: string;
   dexNumber: number;
@@ -36,4 +38,26 @@ export type CreateListing = {
   maxType: MaxType | null;
   hasBackground: boolean | null;
   notes: string | null;
+};
+
+// What the public list is filtered by (GET /api/listings, ListingFilters in the API).
+// The attribute filters only switch "yes" on: false = no filter, not "must be false"
+export type ListingFilterValues = {
+  kind: ListingKind | null;
+  shiny: boolean;
+  costume: boolean;
+  background: boolean;
+  // Dynamax and / or Gigantamax: any of them. Empty = no filter
+  max: MaxType[];
+  // A species: every form of it. null = no filter
+  dexNumber: number | null;
+};
+
+export const noListingFilters: ListingFilterValues = {
+  kind: null,
+  shiny: false,
+  costume: false,
+  background: false,
+  max: [],
+  dexNumber: null,
 };

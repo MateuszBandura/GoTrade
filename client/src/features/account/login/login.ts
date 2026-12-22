@@ -44,7 +44,7 @@ export class Login {
           }
 
           // Back to the page authGuard sent us away from, if any
-          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/explore';
+          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/listings';
           await this.router.navigateByUrl(returnUrl);
           return undefined;
         },

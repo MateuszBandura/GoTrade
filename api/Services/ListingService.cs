@@ -25,6 +25,8 @@ public class ListingService(AppDbContext db) : IListingService
         Id = l.Id,
         Kind = l.Kind,
         Status = l.Status,
+        // Registration always sets it; the ! is only for IdentityUser's nullable type
+        TrainerUsername = l.Trainer.User.UserName!,
         PokemonId = l.PokemonId,
         PokemonName = l.Pokemon.Name,
         DexNumber = l.Pokemon.DexNumber,
@@ -45,6 +47,38 @@ public class ListingService(AppDbContext db) : IListingService
         return await db.TradeListings
             .Where(l => l.TrainerId == trainerId && OpenStatuses.Contains(l.Status))
             // Id as a tie-breaker: two listings from the same instant keep a stable order
+            .OrderByDescending(l => l.CreatedAt)
+            .ThenByDescending(l => l.Id)
+            .Select(ToDto)
+            .ToListAsync();
+    }
+
+    public async Task<List<ListingDto>> GetActiveAsync(ListingFilters filters, string? excludeTrainerId)
+    {
+        // Only Active: Paused means "not now" - the author still sees it under their own listings
+        var query = db.TradeListings.Where(l => l.Status == ListingStatus.Active);
+
+        // Conditional Where: EF builds the SQL from what was added, so a missing filter
+        // simply isn't in the WHERE (no "kind IS NULL OR ..." tricks). Each Where adds an AND
+        if (filters.Kind is not null)
+            query = query.Where(l => l.Kind == filters.Kind);
+        if (filters.Shiny is not null)
+            query = query.Where(l => l.IsShiny == filters.Shiny);
+        if (filters.Costume is not null)
+            query = query.Where(l => l.HasCostume == filters.Costume);
+        if (filters.Background is not null)
+            query = query.Where(l => l.HasBackground == filters.Background);
+        // A list -> SQL "MaxType" = ANY (@max): one of them (OR) inside this one filter
+        if (filters.Max is { Count: > 0 })
+            query = query.Where(l => l.MaxType != null && filters.Max.Contains(l.MaxType.Value));
+        // A JOIN to Pokemon: the species is on the form, not on the listing
+        if (filters.DexNumber is not null)
+            query = query.Where(l => l.Pokemon.DexNumber == filters.DexNumber);
+        if (excludeTrainerId is not null)
+            query = query.Where(l => l.TrainerId != excludeTrainerId);
+
+        // TODO: paging (the next step) - this returns every Active listing
+        return await query
             .OrderByDescending(l => l.CreatedAt)
             .ThenByDescending(l => l.Id)
             .Select(ToDto)

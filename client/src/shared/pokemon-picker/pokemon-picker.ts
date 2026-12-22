@@ -21,7 +21,7 @@ import { PokemonSprite } from '../pokemon-sprite/pokemon-sprite';
 const PAGE_SIZE = 48;
 
 // Search box + result grid over the whole catalog. Knows nothing about where it's used:
-// it only reports the choice (Explore today, the "add listing" form later).
+// it only reports the choice (today: the listing form's dialog).
 @Component({
   selector: 'app-pokemon-picker',
   imports: [FormField, PokemonSprite],
@@ -29,7 +29,7 @@ const PAGE_SIZE = 48;
   styleUrl: './pokemon-picker.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   // A flex column: inside a parent with a fixed height (PickerDialog) the search stays on top and
-  // only the results scroll; without one (Explore) it simply grows with its content
+  // only the results scroll; without one it simply grows with its content
   host: { class: 'flex min-h-0 flex-col gap-4' },
 })
 export class PokemonPicker {

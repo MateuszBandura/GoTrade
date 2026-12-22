@@ -1,0 +1,138 @@
+@let f = filters();
+<div class="flex flex-col gap-3">
+  <!-- Kind: a segmented control built from real radio buttons - arrow keys move between them and a
+       screen reader says "1 of 3". The radio itself is invisible (sr-only); the label is the pill.
+       Not DaisyUI's tabs: their active tab differs from the bar by ~2% lightness on the dark theme.
+       The keyboard ring comes from DaisyUI's .btn:has(:focus-visible); we only make it primary.
+       The track has a visible border: its edge lines up with the chips' outlines below, while the
+       pills sit p-1 inside it. Without the border only the pills show, and they look indented -->
+  <div
+    role="radiogroup"
+    aria-label="Rodzaj ogłoszeń"
+    class="inline-flex gap-1 self-start rounded-full border border-base-content/30 bg-base-300 p-1"
+  >
+    @for (k of kinds; track k.label) {
+      @let active = f.kind === k.kind;
+      <label
+        class="btn rounded-full border-0 btn-sm has-focus-visible:outline-primary"
+        [class.btn-primary]="active"
+        [class.btn-ghost]="!active"
+      >
+        <input
+          type="radio"
+          name="listing-kind"
+          class="sr-only"
+          [checked]="active"
+          (change)="setKind(k.kind)"
+        />
+        {{ k.label }}
+      </label>
+    }
+  </div>
+
+  <!-- Attribute chips: toggle buttons. aria-pressed tells a screen reader "on / off";
+       the check icon says it to the eye without relying on colour alone -->
+  <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Cechy">
+    @for (t of toggles; track t.key) {
+      @let on = f[t.key];
+      <button
+        type="button"
+        class="btn rounded-full btn-sm"
+        [class.btn-primary]="on"
+        [class.btn-outline]="!on"
+        [attr.aria-pressed]="on"
+        (click)="toggle(t.key)"
+      >
+        @if (on) {
+          <svg
+            class="size-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icons.check" />
+          </svg>
+        }
+        {{ t.label }}
+      </button>
+    }
+    @for (m of maxTypes; track m) {
+      @let on = f.max.includes(m);
+      <button
+        type="button"
+        class="btn rounded-full btn-sm"
+        [class.btn-primary]="on"
+        [class.btn-outline]="!on"
+        [attr.aria-pressed]="on"
+        (click)="toggleMax(m)"
+      >
+        @if (on) {
+          <svg
+            class="size-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icons.check" />
+          </svg>
+        }
+        {{ m }}
+      </button>
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <!-- One button that stays (Wybierz -> the name): PickerDialog returns focus to its opener -->
+    <button
+      type="button"
+      class="btn rounded-full btn-sm"
+      [class.btn-primary]="f.dexNumber !== null"
+      [class.btn-outline]="f.dexNumber === null"
+      #pokemonButton
+      aria-haspopup="dialog"
+      (click)="openPokemonDialog()"
+    >
+      Pokémon: {{ speciesName() ?? 'dowolny' }}
+    </button>
+    @if (f.dexNumber !== null) {
+      <button
+        type="button"
+        class="btn btn-circle btn-ghost btn-sm"
+        aria-label="Usuń filtr Pokémona"
+        (click)="clearPokemon()"
+      >
+        <svg
+          class="size-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="2"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icons.xMark" />
+        </svg>
+      </button>
+    }
+
+    @if (anyActive()) {
+      <button type="button" class="btn ms-auto btn-link btn-sm" (click)="clearAll()">
+        Wyczyść filtry
+      </button>
+    }
+  </div>
+</div>
+
+<!-- The filter covers the whole species, whichever form is clicked (Meowth (Alola) -> every Meowth) -->
+<app-picker-dialog #pokemonDialog heading="Filtruj po Pokémonie">
+  @if (pickerRendered()) {
+    <app-pokemon-picker
+      class="flex-1"
+      [autofocusSearch]="true"
+      (selected)="pickPokemon($event.dexNumber)"
+    />
+  }
+</app-picker-dialog>

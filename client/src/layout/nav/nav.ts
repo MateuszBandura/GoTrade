@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
 import { AccountService } from '../../core/services/account-service';
@@ -13,19 +13,28 @@ type NavItem = {
   soon?: boolean;
 };
 
+// When a nav item counts as the current page. "/" must match exactly - otherwise every URL
+// starts with it. The others also own their sub-pages (/listings/new) and ignore the query
+// (/listings?kind=have) - `exact: true` would compare both and switch the highlight off
+const exactMatch: IsActiveMatchOptions = {
+  paths: 'exact',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored',
+};
+const sectionMatch: IsActiveMatchOptions = { ...exactMatch, paths: 'subset' };
+
 // Guests and logged-in users see different items; the same list feeds the desktop navbar
 // and the mobile dock, so both always show the same thing
 const guestItems: NavItem[] = [
   { label: 'Start', link: '/', icon: icons.home },
-  { label: 'Przeglądaj', link: '/explore', icon: icons.magnifyingGlass },
+  { label: 'Ogłoszenia', link: '/listings', icon: icons.clipboardDocumentList },
   { label: 'Zaloguj', link: '/login', icon: icons.login },
 ];
 
 const userItems: NavItem[] = [
-  { label: 'Przeglądaj', link: '/explore', icon: icons.magnifyingGlass },
+  { label: 'Ogłoszenia', link: '/listings', icon: icons.clipboardDocumentList },
   { label: 'Dopasowania', link: '/matches', icon: icons.arrowsRightLeft, soon: true },
-  // TEMPORARY: straight to the form until the "my listings" page (/listings) exists
-  { label: 'Ogłoszenia', link: '/listings/new', icon: icons.clipboardDocumentList },
   { label: 'Wymiany', link: '/trades', icon: icons.chatBubbleLeftRight, soon: true },
   { label: 'Profil', link: '/profile', icon: icons.userCircle, soon: true },
 ];
@@ -43,6 +52,10 @@ export class Nav {
   private toastr = inject(ToastrService);
 
   protected readonly icons = icons;
+
+  protected activeOptions(link: string): IsActiveMatchOptions {
+    return link === '/' ? exactMatch : sectionMatch;
+  }
 
   protected items = computed(() => (this.accountService.currentUser() ? userItems : guestItems));
 

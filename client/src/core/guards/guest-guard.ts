@@ -9,5 +9,5 @@ export const guestGuard: CanActivateFn = () => {
 
   if (!accountService.currentUser()) return true;
 
-  return router.createUrlTree(['/explore']);
+  return router.createUrlTree(['/listings']);
 };

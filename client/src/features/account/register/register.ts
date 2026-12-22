@@ -63,7 +63,7 @@ export class Register {
             return serverErrors(error, root);
           }
 
-          await this.router.navigateByUrl('/explore');
+          await this.router.navigateByUrl('/listings');
           return undefined;
         },
       },

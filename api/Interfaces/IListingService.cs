@@ -3,10 +3,15 @@ using api.Services;
 
 namespace api.Interfaces;
 
-// A trainer's own listings. trainerId always comes from the token (User.GetUserId()),
-// so every method works only on the caller's listings.
+// Listings. Wherever a trainerId appears it comes from the token (User.GetUserId() / FindUserId()),
+// never from the request, so the "Mine" methods work only on the caller's listings.
 public interface IListingService
 {
+    // The public list: Active listings of everyone, newest first, narrowed by the filters
+    // (a null filter doesn't filter). excludeTrainerId = the logged-in caller, whose listings
+    // have their own section in the UI
+    Task<List<ListingDto>> GetActiveAsync(ListingFilters filters, string? excludeTrainerId);
+
     // Active and Paused listings, newest first. Removed / Fulfilled ones are history, not shown here
     Task<List<ListingDto>> GetMineAsync(string trainerId);
 
