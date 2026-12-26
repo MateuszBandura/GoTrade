@@ -48,7 +48,9 @@ public class Program
         {
             opt.User.RequireUniqueEmail = true;
         }).AddEntityFrameworkStores<AppDbContext>()
-        .AddSignInManager();
+        .AddSignInManager()
+        // Rejects "me" as a username - see the class
+        .AddUserValidator<ReservedUserNameValidator>();
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(opt =>
             {
@@ -67,6 +69,7 @@ public class Program
         builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         builder.Services.AddScoped<IPokemonService, PokemonService>();
         builder.Services.AddScoped<IListingService, ListingService>();
+        builder.Services.AddScoped<ITrainerService, TrainerService>();
         builder.Services.AddScoped<PokemonImporter>();
 
         // Builds the OpenAPI document from the controllers, DTOs and /// comments (served in Development only)

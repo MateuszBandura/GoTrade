@@ -16,6 +16,10 @@ public interface IListingService
     // Active and Paused listings, newest first. Removed / Fulfilled ones are history, not shown here
     Task<List<ListingDto>> GetMineAsync(string trainerId);
 
+    // One trainer's Active listings, newest first - their public profile. Paused ones are left out,
+    // as in the public list. trainerId comes from ITrainerService.FindIdAsync (a username in the URL)
+    Task<List<ListingDto>> GetActiveOfTrainerAsync(string trainerId);
+
     // The created listing, or the broken rules (unknown Pokemon, Have without attributes,
     // costume this form doesn't have, Max this form can't do)
     Task<ServiceResult<ListingDto>> CreateAsync(string trainerId, CreateListingDto dto);

@@ -6,13 +6,52 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace api.Controllers;
 
-// "me" = the logged-in trainer. Public profiles will come later as /api/trainers/{username}/...
-// The literal "me" segment wins over a {username} parameter in routing, so both can live here.
+// "me" = the logged-in trainer; /api/trainers/{username}/... = anyone's public profile.
+// The literal "me" segment wins over a {username} parameter in routing, so both can live here
+// (and registration rejects the username "me" - ReservedUserNameValidator).
 // [Authorize] on the class = secure by default: a new action is protected unless it opts out
-// with [AllowAnonymous] (the public profile endpoints will).
+// with [AllowAnonymous], as the public profile endpoints do.
 [Authorize]
-public class TrainersController(IListingService listingService) : BaseApiController
+public class TrainersController(IListingService listingService, ITrainerService trainerService)
+    : BaseApiController
 {
+    /// <summary>A trainer's public profile.</summary>
+    /// <remarks>
+    /// No login needed. The username is matched case-insensitively; the response has the stored
+    /// spelling. The friend code is never part of it.
+    /// </remarks>
+    /// <param name="username">The trainer's username.</param>
+    /// <response code="404">No trainer with this username.</response>
+    [AllowAnonymous]
+    [HttpGet("{username}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TrainerProfileDto>> GetProfile(string username)
+    {
+        var profile = await trainerService.GetProfileAsync(username);
+
+        return profile is null ? NotFound() : profile;
+    }
+
+    /// <summary>A trainer's Active listings.</summary>
+    /// <remarks>
+    /// No login needed. Newest first; Paused ones are left out, as in the public list.
+    /// A trainer without listings gets an empty list - a 404 means the trainer doesn't exist.
+    /// </remarks>
+    /// <param name="username">The trainer's username (case-insensitive).</param>
+    /// <response code="404">No trainer with this username.</response>
+    [AllowAnonymous]
+    [HttpGet("{username}/listings")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<ListingDto>>> GetTrainerListings(string username)
+    {
+        var trainerId = await trainerService.FindIdAsync(username);
+        if (trainerId is null) return NotFound();
+
+        return await listingService.GetActiveOfTrainerAsync(trainerId);
+    }
+
     /// <summary>The logged-in trainer's listings.</summary>
     /// <remarks>Active and Paused ones, newest first. Removed listings are not returned.</remarks>
     [HttpGet("me/listings")]

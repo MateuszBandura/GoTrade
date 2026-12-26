@@ -160,3 +160,9 @@ Authorization: Bearer {{token}}
 
 ### Without a token -> 401
 GET {{host}}/trainers/me/listings
+
+### A trainer's public profile, no login. Case-insensitive (OJEJ finds ojej); unknown -> 404
+GET {{host}}/trainers/ojej
+
+### A trainer's Active listings (no Paused), no login. No listings -> []; unknown trainer -> 404
+GET {{host}}/trainers/ojej/listings

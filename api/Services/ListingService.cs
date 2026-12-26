@@ -53,6 +53,16 @@ public class ListingService(AppDbContext db) : IListingService
             .ToListAsync();
     }
 
+    public async Task<List<ListingDto>> GetActiveOfTrainerAsync(string trainerId)
+    {
+        return await db.TradeListings
+            .Where(l => l.TrainerId == trainerId && l.Status == ListingStatus.Active)
+            .OrderByDescending(l => l.CreatedAt)
+            .ThenByDescending(l => l.Id)
+            .Select(ToDto)
+            .ToListAsync();
+    }
+
     public async Task<List<ListingDto>> GetActiveAsync(ListingFilters filters, string? excludeTrainerId)
     {
         // Only Active: Paused means "not now" - the author still sees it under their own listings
