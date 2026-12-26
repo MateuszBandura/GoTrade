@@ -1,0 +1,74 @@
+# Build and test both halves of the app on every push to main and on every pull request.
+# No secrets and no database: the current tests are unit tests. Integration tests
+# (Testcontainers - GitHub's Ubuntu runners have Docker) will get a job of their own.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A newer push to the same branch / PR cancels the run still going for the older one
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: the jobs only read the code
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # global.json picks only the test runner, not an SDK version, so the version is set here.
+      # No NuGet cache: setup-dotnet's cache needs packages.lock.json files, and restore is quick
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      # -warnaserror keeps the build at 0 warnings: a new one fails CI instead of piling up
+      - name: Build
+        run: dotnet build --no-restore -c Release -warnaserror
+
+      - name: Test
+        run: dotnet test --no-build -c Release
+
+  client:
+    name: Client (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      # ci, not install: exactly what package-lock.json says, and it fails if the two disagree
+      - name: Install
+        run: npm ci
+
+      - name: Check formatting
+        run: npx prettier --check .
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test -- --watch=false

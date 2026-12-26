@@ -1,0 +1,53 @@
+# Weekly pull requests with dependency updates. Minor and patch bumps come grouped, one PR
+# per ecosystem, so a week doesn't bring ten of them. CI runs on each PR, which is what makes
+# merging them safe.
+#
+# Major versions of the frameworks are ignored on purpose: Angular goes through `ng update`
+# (it migrates code, a version bump doesn't), and .NET / EF Core majors follow the SDK upgrade.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - /api
+      - /api.Tests
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      nuget-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: Microsoft.*
+        update-types: [version-update:semver-major]
+      - dependency-name: Npgsql.*
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /client
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      # Angular's packages share one version - updated together or not at all
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+        update-types: [minor, patch]
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@angular/*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@angular-devkit/*"
+        update-types: [version-update:semver-major]
+      # Each Angular version supports a narrow TypeScript range; ng update moves it
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

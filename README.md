@@ -2,12 +2,13 @@
 
 A trade marketplace for Pokémon GO trainers in Poznań. Trainers list the Pokémon they **have** and the ones they **want**. GoTrade finds **mutual matches**: someone who has what you want and wants what you have. Then you arrange the trade in person.
 
+[![CI](https://github.com/MateuszBandura/GoTrade/actions/workflows/ci.yml/badge.svg)](https://github.com/MateuszBandura/GoTrade/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind + DaisyUI](https://img.shields.io/badge/Tailwind_4-DaisyUI_5-06B6D4?logo=tailwindcss&logoColor=white)
 
-> **Status: work in progress.** I'm building this as a learning and portfolio project. Accounts and the Pokémon catalog work. Listings and matching are next.
+> **Status: work in progress.** I'm building this as a learning and portfolio project. Accounts, the Pokémon catalog and listings work. Trainer profiles and matching are next.
 
 ## Status
 
@@ -16,7 +17,9 @@ A trade marketplace for Pokémon GO trainers in Poznań. Trainers list the Poké
 - [x] Data importer: merges three community data sources and self-hosts about 2,700 sprites
 - [x] API documentation: OpenAPI and Scalar
 - [x] Tests: xUnit v3 (backend) and Vitest (frontend)
-- [ ] Listings: Have and Want, with shiny, costume, background and Max attributes
+- [x] Listings: Have and Want, with shiny, costume, background and Max attributes; a public list with filters; pause and remove your own
+- [x] CI: GitHub Actions builds and tests both apps on every push; Dependabot keeps dependencies current
+- [ ] Public trainer profiles
 - [ ] Mutual matching
 - [ ] Trades and chat
 - [ ] Docker and deployment
@@ -38,6 +41,7 @@ A trade marketplace for Pokémon GO trainers in Poznań. Trainers list the Poké
 | **UI** | Tailwind CSS 4, DaisyUI 5, Heroicons (inline SVG), ngx-toastr |
 | **API docs** | `Microsoft.AspNetCore.OpenApi` with Scalar |
 | **Tests** | xUnit v3 on Microsoft.Testing.Platform, and Vitest. Integration tests with Testcontainers are planned |
+| **CI** | GitHub Actions (build with warnings as errors, tests, Prettier check), Dependabot |
 
 ## Architecture
 
@@ -87,6 +91,27 @@ No single source is complete. The game master describes what is *possible*, not 
 
 **Response compression, except where it leaks.**
 Brotli and gzip cut the full catalog response from about 170 KB to about 27 KB. Account endpoints are excluded because of [BREACH](https://en.wikipedia.org/wiki/BREACH): compressing a response that contains a secret can leak that secret through the response size.
+
+## Patterns in the code
+
+Each pattern is here because a concrete problem asked for it.
+
+| Pattern | Where | Why |
+|---|---|---|
+| **Service layer + dependency injection** | `api/Services`, `api/Interfaces`, registered in `Program.cs` | Controllers only translate HTTP: they call a service and map its answer to a status code. Business rules live in one place and can be tested without HTTP. |
+| **Result object** | `ServiceResult<T>` | A broken business rule (a costume this form doesn't have) is an expected outcome, not an exception. The service returns either a value or field errors. The controller copies the errors into `ModelState`, so they reach the client in the same `400` shape as `[Required]` errors. |
+| **DTOs at the boundary** | `api/DTOs` | Entities never leave the API. Queries project straight into DTOs (`Select`), so only the needed columns are read, and the response never exposes something like a trainer's friend code by accident. |
+| **Middleware** | `ExceptionMiddleware` | One place turns any unhandled exception into a consistent JSON `500`, with the stack trace only in Development. |
+| **Chain of interceptors** (chain of responsibility) | `errorInterceptor`, `jwtInterceptor` | The order matters: responses travel back through the chain in reverse, so the error handler only sees a `401` after the JWT interceptor has failed to refresh the session. |
+| **Single-flight request** | `AccountService.refresh()` (`shareReplay`) | When several requests get a `401` at once, they all wait for one shared refresh instead of each rotating the refresh token and invalidating the others. |
+| **ETL pipeline with idempotent upserts** | `api/Data/Import` | FETCH → TRANSLATE → SAVE, keyed by natural keys (`DexNumber`, `FormCode`), never by database ids. Re-running it is safe and reports no changes. |
+| **Soft delete with status enums** | `ListingStatus` | User data is never deleted: a removed listing becomes `Removed`, so future trades and chat keep their history. |
+| **Container and presentational components** | `listings-page` vs `listing-card`, `listing-filters` | The page owns the state (it calls the API and keeps the filters in the URL). The card and the filter bar only take inputs and emit outputs, so they are reused and easy to reason about. |
+| **State in signals** | `AccountService`, `PokemonService` | Shared state is exposed as read-only signals. With zoneless change detection and `OnPush` everywhere, the template re-renders exactly when a signal it reads changes. |
+
+**What is deliberately missing.** There is no generic repository over EF Core. `DbContext` already is a unit of work, and `DbSet` already is a repository. Another layer on top would hide the parts that matter here: projections, `ExecuteUpdate`, and the PostgreSQL-specific query translation.
+
+The patterns that will come with the next features are a state machine for trades (Proposed → Accepted → Completed / Cancelled) and publish/subscribe for chat.
 
 ## Running locally
 
@@ -161,9 +186,12 @@ cd client && npm test       # frontend (Vitest)
 
 `global.json` selects the Microsoft.Testing.Platform runner. Without it, `dotnet test` fails on the .NET 10 SDK.
 
+[GitHub Actions](.github/workflows/ci.yml) runs the same steps on every push and pull request: the backend build (warnings count as errors) and tests, and the client's Prettier check, build and tests.
+
 ## Repository layout
 
 ```
+.github/            CI workflow and Dependabot config
 api/                ASP.NET Core API
   Controllers/      thin controllers; logic lives in Services/
   Data/             DbContext, migrations, and Import/ (the data importer)
