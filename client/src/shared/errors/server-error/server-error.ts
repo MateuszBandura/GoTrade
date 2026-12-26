@@ -20,6 +20,5 @@ export class ServerError {
   // navigation is running - i.e. right here, when the component is created.
   // After a page reload there is no state: the page then shows just the generic text
   protected error = inject(Router).currentNavigation()?.extras.state?.['error'] as
-    | ApiError
-    | undefined;
+    ApiError | undefined;
 }
