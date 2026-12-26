@@ -17,6 +17,10 @@ updates:
     groups:
       nuget-minor-patch:
         update-types: [minor, patch]
+      # Security fixes in one PR too (groups cover version updates only by default)
+      nuget-security:
+        applies-to: security-updates
+        patterns: ["*"]
     ignore:
       - dependency-name: Microsoft.*
         update-types: [version-update:semver-major]
@@ -36,6 +40,12 @@ updates:
         # Prettier gets a PR of its own: even a minor version formats some code differently,
         # so its PR needs a `prettier --write` commit - it must not block the other updates
         exclude-patterns: [prettier]
+      # Groups apply to version updates only, unless they say otherwise. Without this, every
+      # security fix is a PR of its own - and one that bumps a single Angular package
+      # (@angular/router alone) breaks npm ci, because Angular's packages must share a version
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
     ignore:
       - dependency-name: "@angular/*"
         update-types: [version-update:semver-major]
