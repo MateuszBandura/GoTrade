@@ -30,12 +30,12 @@ updates:
     commit-message:
       prefix: deps
     groups:
-      # Angular's packages share one version - updated together or not at all
-      angular:
-        patterns: ["@angular/*", "@angular-devkit/*"]
-        update-types: [minor, patch]
+      # Angular's packages share one version, and this group keeps them in one PR
       npm-minor-patch:
         update-types: [minor, patch]
+        # Prettier gets a PR of its own: even a minor version formats some code differently,
+        # so its PR needs a `prettier --write` commit - it must not block the other updates
+        exclude-patterns: [prettier]
     ignore:
       - dependency-name: "@angular/*"
         update-types: [version-update:semver-major]
@@ -44,6 +44,9 @@ updates:
       # Each Angular version supports a narrow TypeScript range; ng update moves it
       - dependency-name: typescript
         update-types: [version-update:semver-major, version-update:semver-minor]
+      # Angular's test builder (@angular/build) declares the Vitest major it supports
+      - dependency-name: vitest
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
