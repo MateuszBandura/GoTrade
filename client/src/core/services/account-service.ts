@@ -55,9 +55,11 @@ export class AccountService {
   }
 
   logout() {
-    return this.http
-      .post<void>(this.accountUrl + 'logout', {}, { withCredentials: true })
-      // Log out locally even if the request fails - the user asked for it
-      .pipe(finalize(() => this.currentUser.set(null)));
+    return (
+      this.http
+        .post<void>(this.accountUrl + 'logout', {}, { withCredentials: true })
+        // Log out locally even if the request fails - the user asked for it
+        .pipe(finalize(() => this.currentUser.set(null)))
+    );
   }
 }

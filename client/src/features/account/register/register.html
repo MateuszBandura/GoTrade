@@ -1,4 +1,6 @@
-<div class="card bg-base-100 border border-base-content/15 shadow-lg max-w-md mx-auto mt-4 md:mt-12">
+<div
+  class="card bg-base-100 border border-base-content/15 shadow-lg max-w-md mx-auto mt-4 md:mt-12"
+>
   <div class="card-body">
     <h1 class="card-title text-2xl justify-center mb-2">Załóż konto</h1>
 
@@ -11,7 +13,9 @@
           placeholder="Nazwa trenera"
           autocomplete="username"
           [formField]="registerForm.username"
-          [class.input-error]="registerForm.username().touched() && registerForm.username().invalid()"
+          [class.input-error]="
+            registerForm.username().touched() && registerForm.username().invalid()
+          "
         />
       </label>
       @if (registerForm.username().touched()) {
@@ -45,7 +49,9 @@
           placeholder="Hasło"
           autocomplete="new-password"
           [formField]="registerForm.password"
-          [class.input-error]="registerForm.password().touched() && registerForm.password().invalid()"
+          [class.input-error]="
+            registerForm.password().touched() && registerForm.password().invalid()
+          "
         />
       </label>
       @if (registerForm.password().touched()) {
@@ -63,7 +69,9 @@
           placeholder="Kod przyjaciela (12 cyfr)"
           [formField]="registerForm.friendCode"
           (input)="onFriendCodeInput($event)"
-          [class.input-error]="registerForm.friendCode().touched() && registerForm.friendCode().invalid()"
+          [class.input-error]="
+            registerForm.friendCode().touched() && registerForm.friendCode().invalid()
+          "
         />
       </label>
       @if (registerForm.friendCode().touched()) {
