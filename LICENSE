@@ -1,0 +1,48 @@
+GoTrade Source-Available License
+
+Copyright (c) 2026 Mateusz Bandura. All rights reserved.
+
+The source code is public so that it can be read and evaluated, for example
+by recruiters and other developers. This is not an open source license.
+
+1. What you may do
+   a) View and read the source code.
+   b) Download it and run it locally, on your own device, only to evaluate
+      the project or the author's work.
+   c) Quote short excerpts, with attribution, when discussing the project.
+   d) View and fork the repository on GitHub, as far as GitHub's Terms of
+      Service grant that right. This license also applies to every fork.
+
+2. What you may not do without prior written permission
+   a) Host or deploy the software, or make it available to others in any
+      form, whether or not for profit.
+   b) Use the software or any part of it in another product, service or
+      project, whether commercial or not.
+   c) Copy, publish, distribute, sublicense or sell it, or create derivative
+      works, except as allowed in section 1.
+   d) Present the software or any part of it as your own work.
+   e) Remove or change copyright notices or this license.
+
+3. Name and logo
+   This license grants no rights to the GoTrade name, logo or branding.
+
+4. Third-party material
+   Third-party components and data remain under their own licenses. Pokémon
+   and Pokémon GO names, images and other game content belong to their
+   respective owners, and this license grants no rights to them.
+
+5. Termination
+   Your rights under this license end automatically if you breach it. You
+   must then stop using the software and delete all your copies.
+
+6. No warranty and limitation of liability
+   The software is provided "as is", without warranty of any kind. To the
+   maximum extent permitted by law, the author is not liable for any damages
+   arising from the software or its use.
+
+7. General
+   All rights not expressly granted are reserved. Nothing here limits rights
+   that cannot be excluded by law. This license is governed by Polish law.
+
+For permission or commercial licensing, contact the author:
+https://github.com/MateuszBandura

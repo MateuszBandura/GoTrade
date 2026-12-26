@@ -186,3 +186,9 @@ client/             Angular app
 Sprites are downloaded at import time and are **not** stored in this repository.
 
 GoTrade is an unofficial, non-commercial fan project. It is not affiliated with, endorsed by or sponsored by Niantic, Nintendo, Game Freak, Creatures or The Pokémon Company. Pokémon and Pokémon GO are trademarks of their respective owners.
+
+## License
+
+Copyright (c) 2026 Mateusz Bandura. All rights reserved.
+
+The code is public so you can read it and run it locally to evaluate it. It is **not** open source: hosting it, reusing it in other projects or redistributing it requires written permission. See [LICENSE](LICENSE) for the full terms and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for third-party material.
