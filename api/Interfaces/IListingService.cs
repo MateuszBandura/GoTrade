@@ -1,4 +1,5 @@
 using api.DTOs;
+using api.Enums;
 using api.Services;
 
 namespace api.Interfaces;
@@ -22,4 +23,9 @@ public interface IListingService
     // Soft delete (Status = Removed). false = no such Active/Paused listing of THIS trainer -
     // someone else's listing looks exactly like a missing one
     Task<bool> RemoveAsync(string trainerId, int listingId);
+
+    // Pause / resume: status must be Paused or Active (the DTO rejects anything else with a 400,
+    // and the service throws on anything else - a caller bug, not user input).
+    // false = no such Active/Paused listing of THIS trainer, like RemoveAsync
+    Task<bool> SetStatusAsync(string trainerId, int listingId, ListingStatus status);
 }

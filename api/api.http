@@ -133,6 +133,27 @@ Content-Type: application/json
   "hasCostume": true
 }
 
+### Pause -> 204: gone from the public list, still in "My listings" as Paused. Repeating it is fine
+PATCH {{host}}/trainers/me/listings/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "Paused" }
+
+### Resume -> 204
+PATCH {{host}}/trainers/me/listings/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "Active" }
+
+### Only Active / Paused can be set -> 400 (Removed = DELETE). Unknown or someone else's listing -> 404
+PATCH {{host}}/trainers/me/listings/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "Removed" }
+
 ### Remove (soft delete) -> 204; again, unknown or someone else's -> 404
 DELETE {{host}}/trainers/me/listings/1
 Authorization: Bearer {{token}}

@@ -50,6 +50,28 @@ public class TrainersController(IListingService listingService) : BaseApiControl
         return StatusCode(StatusCodes.Status201Created, result.Value);
     }
 
+    /// <summary>Pauses or resumes one of the logged-in trainer's listings.</summary>
+    /// <remarks>
+    /// Paused = left out of the public list; the author still sees it under their own listings.
+    /// Setting the status the listing already has is not an error.
+    /// </remarks>
+    /// <param name="id">Listing Id.</param>
+    /// <param name="dto">The new status: Paused or Active.</param>
+    /// <response code="204">Status set.</response>
+    /// <response code="400">The status is missing or isn't Active / Paused.</response>
+    /// <response code="404">No such Active or Paused listing of this trainer (someone else's counts as missing).</response>
+    [HttpPatch("me/listings/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> SetMyListingStatus(int id, UpdateListingStatusDto dto)
+    {
+        // Status.Value is safe: [Required] already turned a missing one into a 400
+        var updated = await listingService.SetStatusAsync(User.GetUserId(), id, dto.Status!.Value);
+
+        return updated ? NoContent() : NotFound();
+    }
+
     /// <summary>Removes one of the logged-in trainer's listings.</summary>
     /// <remarks>A soft delete: the listing gets status Removed and disappears from the lists.</remarks>
     /// <param name="id">Listing Id.</param>

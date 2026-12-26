@@ -235,7 +235,8 @@ export class ListingForm {
       );
       this.toastr.success(`Dodano ogłoszenie: ${listing.pokemonName}`);
     } catch (error) {
-      // 0 / 401 / 404 / 500: errorInterceptor has already told the user (toast or redirect).
+      // 0 / 401 / 500: errorInterceptor has already told the user (toast or redirect). POST never
+      // returns a 404 here (the interceptor leaves non-GET 404s to the caller).
       // Returning an error here would also make the form invalid until some value changed -
       // and an invalid form doesn't run the action, so "try again" would silently do nothing
       if (error instanceof HttpErrorResponse && error.status !== 400) return undefined;

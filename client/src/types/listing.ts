@@ -1,6 +1,9 @@
 // Enums travel as strings (JsonStringEnumConverter in the API)
 export type ListingKind = 'Have' | 'Want';
 export type ListingStatus = 'Active' | 'Paused' | 'Fulfilled' | 'Removed';
+// What the author may set by hand (PATCH, UpdateListingStatusDto): pause and resume.
+// Removed comes from DELETE, Fulfilled will come from trades
+export type EditableListingStatus = Extract<ListingStatus, 'Active' | 'Paused'>;
 export type MaxType = 'None' | 'Dynamax' | 'Gigantamax';
 
 // One listing as the API returns it (ListingDto). On a Want, a null attribute = "don't care"

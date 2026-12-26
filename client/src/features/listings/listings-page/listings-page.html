@@ -5,7 +5,7 @@
        reader announces "expanded / collapsed" - no code of ours. DaisyUI's collapse only styles it -->
   @if (username()) {
     <details class="collapse-arrow collapse border border-base-content/15 bg-base-200" open>
-      <summary class="collapse-title">
+      <summary #mineSummary class="collapse-title">
         <h2 class="inline text-xl font-semibold">Moje ogłoszenia</h2>
         @if (!mine.isLoading() && !mine.error()) {
           <span class="ms-2 badge badge-ghost">{{ mine.value().length }}</span>
@@ -45,7 +45,15 @@
         } @else {
           <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @for (l of mine.value(); track l.id) {
-              <li><app-listing-card [listing]="l" [mine]="true" /></li>
+              <li>
+                <app-listing-card
+                  [listing]="l"
+                  [mine]="true"
+                  [busy]="busyIds().has(l.id)"
+                  (statusChange)="setStatus(l, $event)"
+                  (removeRequest)="askRemove(l)"
+                />
+              </li>
             }
           </ul>
         }
@@ -97,3 +105,34 @@
     </div>
   </details>
 </div>
+
+<!-- Confirmation before removing. A native <dialog> like PickerDialog: showModal() traps the focus,
+     Esc cancels, and closing gives the focus back to the card's "Usuń" button.
+     alertdialog: it interrupts and needs an answer. autofocus on "Anuluj", so an Enter
+     pressed out of habit doesn't remove anything. Outside the @if above, so it always exists -->
+<dialog
+  #removeDialog
+  class="modal"
+  role="alertdialog"
+  aria-labelledby="remove-dialog-heading"
+  aria-describedby="remove-dialog-text"
+>
+  <div class="modal-box">
+    <h2 id="remove-dialog-heading" class="text-lg font-semibold">Usunąć ogłoszenie?</h2>
+    <p id="remove-dialog-text" class="py-4">
+      @if (toRemove(); as l) {
+        Ogłoszenie „{{ l.pokemonName }}” ({{ l.kind === 'Want' ? 'Szukam' : 'Mam' }}) zniknie z
+        Twoich ogłoszeń. Tego nie da się cofnąć.
+      }
+    </p>
+    <!-- method="dialog": "Anuluj" submits the form, which closes the dialog without any code -->
+    <form method="dialog" class="modal-action">
+      <button class="btn btn-ghost" autofocus>Anuluj</button>
+      <button type="button" class="btn btn-error" (click)="confirmRemove()">Usuń</button>
+    </form>
+  </div>
+  <!-- DaisyUI's backdrop: a click outside cancels. Out of the tab order - "Anuluj" and Esc do that -->
+  <form method="dialog" class="modal-backdrop">
+    <button tabindex="-1" aria-hidden="true">Anuluj</button>
+  </form>
+</dialog>

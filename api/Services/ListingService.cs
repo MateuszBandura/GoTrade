@@ -195,6 +195,26 @@ public class ListingService(AppDbContext db) : IListingService
         return updated == 1;
     }
 
+    public async Task<bool> SetStatusAsync(string trainerId, int listingId, ListingStatus status)
+    {
+        // The DTO already lets only these two through; this guards future callers (trades, tests)
+        // from using it as a back door around RemoveAsync and its rules. A programming error -> 500
+        if (status is not (ListingStatus.Active or ListingStatus.Paused))
+            throw new ArgumentOutOfRangeException(nameof(status), status, "Only Active or Paused can be set here.");
+
+        // TODO (with trades): may a listing tied to a Proposed / Accepted trade be paused? Same
+        // question as in RemoveAsync - decide both next to the NotesDB "used in a trade" rule
+        // Same WHERE as RemoveAsync: only the caller's own, only Active / Paused.
+        // Setting the status a listing already has still matches the row - a harmless repeat, not an error
+        var updated = await db.TradeListings
+            .Where(l => l.Id == listingId && l.TrainerId == trainerId && OpenStatuses.Contains(l.Status))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(l => l.Status, status)
+                .SetProperty(l => l.UpdatedAt, DateTime.UtcNow));
+
+        return updated == 1;
+    }
+
     private static ServiceResult<ListingDto> Fail(string field, string message) =>
         ServiceResult<ListingDto>.Fail([new FieldError(field, message)]);
 }

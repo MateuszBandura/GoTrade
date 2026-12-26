@@ -2,7 +2,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CreateListing, Listing, ListingFilterValues } from '../../types/listing';
+import {
+  CreateListing,
+  EditableListingStatus,
+  Listing,
+  ListingFilterValues,
+} from '../../types/listing';
 
 // Listings: the public list, and the logged-in trainer's own ones.
 // Who "me" is comes from the token (jwtInterceptor adds it), never from the URL or the body
@@ -39,5 +44,15 @@ export class ListingService {
   // 201 with the new listing (names and sprite already joined in), or 400 with field errors
   create(listing: CreateListing): Observable<Listing> {
     return this.http.post<Listing>(this.myListingsUrl, listing);
+  }
+
+  // Pause (hidden from the public list, still ours) or resume. 204; 404 = not ours or already removed
+  setStatus(id: number, status: EditableListingStatus): Observable<void> {
+    return this.http.patch<void>(`${this.myListingsUrl}/${id}`, { status });
+  }
+
+  // Soft delete on the server (status Removed). 204; 404 = not ours or already removed
+  remove(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.myListingsUrl}/${id}`);
   }
 }

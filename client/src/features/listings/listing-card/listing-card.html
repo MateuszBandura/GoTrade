@@ -47,5 +47,57 @@
       }
       <time [attr.datetime]="l.createdAt">{{ createdLabel() }}</time>
     </p>
+
+    @if (mine()) {
+      <!-- One button whose text flips (Wstrzymaj <-> Wznów), not two in an @if: the focused
+           element stays put after a click. The sr-only part names the listing, so in a list of
+           buttons a screen reader hears "Wstrzymaj ogłoszenie Pikachu", not ten bare "Wstrzymaj".
+           Outline pills like the filter chips, not btn-ghost: a ghost button's hover background is
+           base-200 - the card's own colour - so the hover was invisible. An outline one fills up -->
+      <div class="card-actions justify-end pt-1">
+        <button
+          type="button"
+          class="btn rounded-full btn-outline btn-sm aria-disabled:cursor-progress aria-disabled:opacity-60"
+          [attr.aria-disabled]="busy() || null"
+          (click)="toggleStatus()"
+        >
+          <svg
+            class="size-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.5"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              [attr.d]="isPaused() ? icons.play : icons.pause"
+            />
+          </svg>
+          {{ isPaused() ? 'Wznów' : 'Wstrzymaj' }}
+          <span class="sr-only">ogłoszenie {{ l.pokemonName }}</span>
+        </button>
+        <button
+          type="button"
+          class="btn rounded-full btn-outline btn-sm btn-error aria-disabled:cursor-progress aria-disabled:opacity-60"
+          [attr.aria-disabled]="busy() || null"
+          (click)="askRemove()"
+        >
+          <svg
+            class="size-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.5"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icons.trash" />
+          </svg>
+          Usuń
+          <span class="sr-only">ogłoszenie {{ l.pokemonName }}</span>
+        </button>
+      </div>
+    }
   </div>
 </article>

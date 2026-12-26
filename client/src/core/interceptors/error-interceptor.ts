@@ -36,6 +36,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           toastr.error('Nie masz do tego dostępu');
           break;
         case 404:
+          // Only a GET means "the page you opened doesn't exist". A 404 on PATCH / DELETE means
+          // the thing acted on is gone (e.g. removed in another tab) - the caller says so and
+          // refreshes; sending the user away from the page they're on would be wrong
+          if (req.method !== 'GET') break;
           // skipLocationChange: the address bar keeps the URL the user asked for
           router.navigateByUrl('/not-found', { skipLocationChange: true });
           break;

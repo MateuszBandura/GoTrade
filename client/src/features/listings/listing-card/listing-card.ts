@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { icons } from '../../../shared/icons';
 import { PokemonSprite } from '../../../shared/pokemon-sprite/pokemon-sprite';
-import { Listing } from '../../../types/listing';
+import { EditableListingStatus, Listing } from '../../../types/listing';
 
 // "22 gru" this year, "22 gru 2025" before - Intl instead of DatePipe: the app has no Angular
 // locale data for Polish registered, and the browser already knows how to format a Polish date.
@@ -22,10 +23,33 @@ const olderFormat = new Intl.DateTimeFormat('pl-PL', {
 })
 export class ListingCard {
   readonly listing = input.required<Listing>();
-  // Our own listing: "Mam / Szukam" instead of "Oferuje / Szuka", no author line
+  // Our own listing: "Mam / Szukam" instead of "Oferuje / Szuka", no author line,
+  // and the Pause / Resume and Remove buttons
   readonly mine = input(false);
+  // A request for this card is in flight: the buttons ignore clicks until it's done
+  readonly busy = input(false);
+
+  // The card only asks - the page calls the API and updates the list. With the status to set
+  readonly statusChange = output<EditableListingStatus>();
+  // The page asks for confirmation first
+  readonly removeRequest = output<void>();
+
+  protected readonly icons = icons;
 
   protected readonly isWant = computed(() => this.listing().kind === 'Want');
+  protected readonly isPaused = computed(() => this.listing().status === 'Paused');
+
+  // aria-disabled, not disabled: a disabled button drops the focus (to <body>) the moment it's
+  // clicked, and a keyboard user would have to Tab back from the top of the page
+  protected toggleStatus() {
+    if (this.busy()) return;
+    this.statusChange.emit(this.isPaused() ? 'Active' : 'Paused');
+  }
+
+  protected askRemove() {
+    if (this.busy()) return;
+    this.removeRequest.emit();
+  }
 
   protected readonly kindLabel = computed(() => {
     if (this.mine()) return this.isWant() ? 'Szukam' : 'Mam';
