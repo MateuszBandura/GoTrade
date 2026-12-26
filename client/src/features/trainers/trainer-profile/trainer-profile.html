@@ -1,0 +1,62 @@
+@if (trainer.isLoading()) {
+  <span class="loading loading-md loading-spinner" role="status" aria-label="Wczytywanie"></span>
+} @else if (trainer.error()) {
+  <!-- 404 and 500 never get here for long: errorInterceptor navigates away. This is for the rest
+       (no connection, a timeout) -->
+  <div role="alert" class="alert alert-error alert-soft">
+    <span>Nie udało się wczytać profilu.</span>
+    <button type="button" class="btn btn-sm" (click)="trainer.reload()">Spróbuj ponownie</button>
+  </div>
+} @else if (profile(); as p) {
+  <header class="mb-6 flex flex-col gap-2">
+    <h1 class="text-2xl font-bold break-words">{{ p.username }}</h1>
+    <!-- Team and level only once the trainer has set them - no "not set" placeholders -->
+    <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-base-content/70">
+      @if (p.team) {
+        <span class="badge border-transparent font-medium" [class]="teamClass()">
+          {{ p.team }}
+        </span>
+      }
+      @if (p.level) {
+        <span>Poziom {{ p.level }}</span>
+      }
+      <span>
+        W GoTrade od <time [attr.datetime]="p.memberSince">{{ memberSinceLabel() }}</time>
+      </span>
+    </p>
+  </header>
+
+  @if (isMe()) {
+    <!-- Without it, our own Paused listings missing here could look like a bug -->
+    <div class="mb-6 alert alert-info alert-soft">
+      <span>
+        Tak widzą Cię inni trenerzy. Wstrzymanych ogłoszeń tu nie ma -
+        <a routerLink="/listings" class="link">zarządzaj nimi w Ogłoszeniach</a>.
+      </span>
+    </div>
+  }
+
+  <div class="flex flex-col gap-6">
+    @for (s of sections(); track s.id) {
+      <section [attr.aria-labelledby]="'section-' + s.id">
+        <h2 [id]="'section-' + s.id" class="mb-3 text-xl font-semibold">
+          {{ s.heading }}
+          <span class="ms-1 badge badge-ghost">{{ s.listings.length }}</span>
+        </h2>
+
+        @if (s.listings.length === 0) {
+          <p class="text-base-content/70">Brak ogłoszeń.</p>
+        } @else {
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            @for (l of s.listings; track l.id) {
+              <li>
+                <!-- Every card here is this trainer's - the author line would only repeat the header -->
+                <app-listing-card [listing]="l" [showAuthor]="false" />
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+}

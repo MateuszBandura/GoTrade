@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { icons } from '../../../shared/icons';
 import { PokemonSprite } from '../../../shared/pokemon-sprite/pokemon-sprite';
 import { EditableListingStatus, Listing } from '../../../types/listing';
@@ -16,7 +17,7 @@ const olderFormat = new Intl.DateTimeFormat('pl-PL', {
 // One listing. The same card in "Moje ogłoszenia" (mine = true) and in the public list
 @Component({
   selector: 'app-listing-card',
-  imports: [PokemonSprite],
+  imports: [PokemonSprite, RouterLink],
   templateUrl: './listing-card.html',
   styleUrl: './listing-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +29,9 @@ export class ListingCard {
   readonly mine = input(false);
   // A request for this card is in flight: the buttons ignore clicks until it's done
   readonly busy = input(false);
+  // The author line with a link to their profile. Off on the profile page itself,
+  // where every card is the same trainer's
+  readonly showAuthor = input(true);
 
   // The card only asks - the page calls the API and updates the list. With the status to set
   readonly statusChange = output<EditableListingStatus>();

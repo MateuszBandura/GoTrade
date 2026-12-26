@@ -36,6 +36,15 @@ export class ListingService {
     return this.http.get<Listing[]>(this.listingsUrl, { params });
   }
 
+  // One trainer's Active listings, newest first - for their profile. No login needed.
+  // [] = no listings; 404 = no such trainer (errorInterceptor shows the not-found page)
+  getOfTrainer(username: string): Observable<Listing[]> {
+    // encodeURIComponent: usernames may contain characters like "+" or "@"
+    return this.http.get<Listing[]>(
+      `${environment.apiUrl}trainers/${encodeURIComponent(username)}/listings`,
+    );
+  }
+
   // Our Active and Paused listings, newest first
   getMine(): Observable<Listing[]> {
     return this.http.get<Listing[]>(this.myListingsUrl);

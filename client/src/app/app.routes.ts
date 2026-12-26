@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, Routes } from '@angular/router';
 import { authGuard } from '../core/guards/auth-guard';
 import { guestGuard } from '../core/guards/guest-guard';
 import { Login } from '../features/account/login/login';
@@ -22,6 +22,15 @@ export const routes: Routes = [
 
   // Everyone. A guest sees all listings; logged in, also "Moje ogłoszenia"
   { path: 'listings', component: ListingsPage, title: 'Ogłoszenia - GoTrade' },
+  // Anyone's public profile. The title is a function of the route: the username from the URL.
+  // Lazy (loadComponent): its code is a separate chunk, downloaded on the first visit -
+  // the initial bundle stays under its 500 kB budget
+  {
+    path: 'trainers/:username',
+    loadComponent: () =>
+      import('../features/trainers/trainer-profile/trainer-profile').then((m) => m.TrainerProfile),
+    title: (route: ActivatedRouteSnapshot) => `Trener ${route.params['username']} - GoTrade`,
+  },
 
   // Logged-in pages. Still to come with their features: matches, trades, profile
   {

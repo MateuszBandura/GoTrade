@@ -5,7 +5,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withViewTransitions } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 import { provideToastr } from 'ngx-toastr';
 
 import { routes } from './app.routes';
@@ -16,8 +16,10 @@ import { InitService } from '../core/services/init-service';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // View Transitions API: the browser cross-fades the old and the new page on every navigation
-    provideRouter(routes, withViewTransitions()),
+    // View Transitions API: the browser cross-fades the old and the new page on every navigation.
+    // Component input binding: a routed component gets route parameters as inputs
+    // (/trainers/:username -> username = input.required<string>()), no ActivatedRoute needed
+    provideRouter(routes, withViewTransitions(), withComponentInputBinding()),
     // Order matters: a request goes error -> jwt -> server, the response comes back the other way.
     // So errorInterceptor sees an error only AFTER jwtInterceptor has tried a token refresh -
     // a 401 reaching it means the session really is gone

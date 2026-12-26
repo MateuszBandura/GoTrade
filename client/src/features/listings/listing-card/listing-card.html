@@ -41,8 +41,13 @@
     }
 
     <p class="mt-auto flex flex-wrap gap-x-2 text-sm text-base-content/70">
-      @if (!mine()) {
-        <span>{{ l.trainerUsername }}</span>
+      @if (!mine() && showAuthor()) {
+        <!-- An array routerLink encodes the segment itself (a "+" or "@" in a username is safe).
+             The sr-only part tells a screen reader where the bare name leads -->
+        <a [routerLink]="['/trainers', l.trainerUsername]" class="link link-hover">
+          <span class="sr-only">Profil trenera</span>
+          {{ l.trainerUsername }}
+        </a>
         <span aria-hidden="true">·</span>
       }
       <time [attr.datetime]="l.createdAt">{{ createdLabel() }}</time>
