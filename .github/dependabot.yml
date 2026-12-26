@@ -46,17 +46,21 @@ updates:
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
+    # `versions`, not `update-types`, for the framework majors: update-types only stops version
+    # updates, while security updates still tried to lift @angular/build and @angular/cli to 22
+    # alone (npm ci then fails - Angular's packages must share a version). A version range stops
+    # both kinds. Raise these ranges after each `ng update` to the next major.
     ignore:
       - dependency-name: "@angular/*"
-        update-types: [version-update:semver-major]
+        versions: [">=22.0.0"]
       - dependency-name: "@angular-devkit/*"
-        update-types: [version-update:semver-major]
+        versions: [">=22.0.0"]
       # Each Angular version supports a narrow TypeScript range; ng update moves it
       - dependency-name: typescript
         update-types: [version-update:semver-major, version-update:semver-minor]
       # Angular's test builder (@angular/build) declares the Vitest major it supports
       - dependency-name: vitest
-        update-types: [version-update:semver-major]
+        versions: [">=5.0.0"]
 
   - package-ecosystem: github-actions
     directory: /
